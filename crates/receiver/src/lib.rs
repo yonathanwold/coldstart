@@ -3,6 +3,7 @@
 pub mod code;
 pub mod complex;
 pub mod fft;
+pub mod samples;
 
 pub use complex::C32;
 
