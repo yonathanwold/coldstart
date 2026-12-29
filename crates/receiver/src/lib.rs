@@ -1,5 +1,10 @@
 //! A GPS L1 C/A receiver written from scratch, with no dependencies.
 
+pub mod complex;
+pub mod fft;
+
+pub use complex::C32;
+
 /// Speed of light in m/s, as fixed by the GPS interface specification.
 pub const C: f64 = 299_792_458.0;
 /// The L1 carrier in Hz.
