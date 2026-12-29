@@ -15,8 +15,11 @@ pub mod fft;
 pub mod geo;
 pub mod nav;
 pub mod orbit;
+pub mod quiet;
+pub mod resample;
 pub mod samples;
 pub mod solve;
+pub mod spectrum;
 pub mod time;
 pub mod track;
 
