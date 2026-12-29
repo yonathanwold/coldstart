@@ -7,15 +7,20 @@
 //! 3. [`nav`] turns the tracked signal into the satellite's data message.
 //! 4. [`orbit`] works out where each satellite was when it transmitted.
 //! 5. [`solve`] finds the one place and time that fits all the ranges.
+//!
+//! [`Receiver`] runs all five over a stream of samples, and [`guard`] decides
+//! whether to believe the answer.
 
 pub mod acquire;
 pub mod code;
 pub mod complex;
 pub mod fft;
 pub mod geo;
+pub mod guard;
 pub mod nav;
 pub mod orbit;
 pub mod quiet;
+pub mod receiver;
 pub mod resample;
 pub mod samples;
 pub mod solve;
@@ -24,6 +29,7 @@ pub mod time;
 pub mod track;
 
 pub use complex::C32;
+pub use receiver::{Config, Event, Id, RATE, RATES, Receiver};
 
 /// Speed of light in m/s, as fixed by the GPS interface specification.
 pub const C: f64 = 299_792_458.0;
