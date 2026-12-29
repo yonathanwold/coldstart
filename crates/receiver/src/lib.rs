@@ -1,5 +1,10 @@
 //! A GPS L1 C/A receiver written from scratch, with no dependencies.
+//!
+//! Samples go in at one end and a position comes out at the other:
+//!
+//! 1. [`acquire`] searches the noise for each satellite's code.
 
+pub mod acquire;
 pub mod code;
 pub mod complex;
 pub mod fft;
