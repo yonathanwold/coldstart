@@ -3,12 +3,14 @@
 //! Samples go in at one end and a position comes out at the other:
 //!
 //! 1. [`acquire`] searches the noise for each satellite's code.
+//! 2. [`track`] locks onto a code and carrier and follows them.
 
 pub mod acquire;
 pub mod code;
 pub mod complex;
 pub mod fft;
 pub mod samples;
+pub mod track;
 
 pub use complex::C32;
 
