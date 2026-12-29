@@ -1,0 +1,11 @@
+/target
+node_modules
+/web/dist
+/Coldstart.html
+
+# Recordings are gigabytes. The short clips in the app are the exception.
+/recordings
+*.bin
+*.dat
+*.iq
+!/web/public/*.iq

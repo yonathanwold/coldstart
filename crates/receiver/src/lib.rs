@@ -1,0 +1,10 @@
+//! A GPS L1 C/A receiver written from scratch, with no dependencies.
+
+/// Speed of light in m/s, as fixed by the GPS interface specification.
+pub const C: f64 = 299_792_458.0;
+/// The L1 carrier in Hz.
+pub const L1: f64 = 1_575_420_000.0;
+/// Chips per second in the C/A code.
+pub const CHIP_RATE: f64 = 1_023_000.0;
+/// Chips in one repeat of the C/A code, which lasts one millisecond.
+pub const CHIPS: usize = 1023;

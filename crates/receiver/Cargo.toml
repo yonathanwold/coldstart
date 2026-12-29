@@ -1,0 +1,7 @@
+[package]
+name = "receiver"
+description = "A GPS L1 C/A receiver written from scratch, with no dependencies."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
