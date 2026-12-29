@@ -4,12 +4,17 @@
 //!
 //! 1. [`acquire`] searches the noise for each satellite's code.
 //! 2. [`track`] locks onto a code and carrier and follows them.
+//! 3. [`nav`] turns the tracked signal into the satellite's data message.
+//! 4. [`orbit`] works out where each satellite was when it transmitted.
 
 pub mod acquire;
 pub mod code;
 pub mod complex;
 pub mod fft;
+pub mod nav;
+pub mod orbit;
 pub mod samples;
+pub mod time;
 pub mod track;
 
 pub use complex::C32;
