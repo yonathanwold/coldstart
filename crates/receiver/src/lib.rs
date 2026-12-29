@@ -6,14 +6,17 @@
 //! 2. [`track`] locks onto a code and carrier and follows them.
 //! 3. [`nav`] turns the tracked signal into the satellite's data message.
 //! 4. [`orbit`] works out where each satellite was when it transmitted.
+//! 5. [`solve`] finds the one place and time that fits all the ranges.
 
 pub mod acquire;
 pub mod code;
 pub mod complex;
 pub mod fft;
+pub mod geo;
 pub mod nav;
 pub mod orbit;
 pub mod samples;
+pub mod solve;
 pub mod time;
 pub mod track;
 
