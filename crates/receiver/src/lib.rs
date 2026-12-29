@@ -1,5 +1,6 @@
 //! A GPS L1 C/A receiver written from scratch, with no dependencies.
 
+pub mod code;
 pub mod complex;
 pub mod fft;
 
