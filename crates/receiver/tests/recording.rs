@@ -87,3 +87,13 @@ fn notices_real_jammers() {
     assert!((28.0..62.0).contains(&caught), "called jammed at {caught:.1} s");
     assert!(places.len() > 400, "only {} positions", places.len());
 }
+
+#[test]
+fn block_size_makes_no_difference() {
+    let recording = &bytes("andoya.iq")[..(40.0 * BYTES) as usize];
+    let story = |block| events(recording, block).iter().map(|e| format!("{e:?}")).collect::<Vec<_>>();
+    let expected = story(1 << 17);
+    for block in [102_400, 4_099] {
+        assert!(story(block) == expected, "blocks of {block} bytes give something else");
+    }
+}

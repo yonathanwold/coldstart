@@ -20,6 +20,8 @@ pub const RATES: RangeInclusive<f64> = 2e6..=60e6;
 pub const RATE: f64 = 2_048_000.0;
 /// Seconds between position fixes.
 pub const INTERVAL: f64 = 0.1;
+/// Seconds of recording handled in one go.
+const STEP: f64 = 0.01;
 /// Milliseconds of signal used in each search.
 const SEARCH: usize = 20;
 /// Position fixes between searches, once the first one is over.
@@ -133,6 +135,9 @@ struct Smoother {
 }
 
 pub struct Receiver {
+    /// Samples handled in one go, and the ones still waiting to make that many.
+    step: usize,
+    waiting: Vec<C32>,
     /// What the receiver works with, once the tuner is done.
     config: Config,
     tuner: Option<Tuner>,
@@ -162,6 +167,7 @@ pub struct Receiver {
 impl Receiver {
     pub fn new(config: Config) -> Self {
         assert!(RATES.contains(&config.rate), "{} samples a second", config.rate);
+        let step = (STEP * config.rate) as usize;
         // The code only fills 2 MHz. More than that is more work for no gain.
         let excess = config.rate > 1.25 * RATE;
         let tuner = excess.then(|| Tuner::new(config.rate, config.intermediate, RATE));
@@ -170,6 +176,8 @@ impl Receiver {
             searcher: Searcher::new(config.rate, config.intermediate),
             spectrum: Spectrum::new(),
             guard: Guard::default(),
+            step,
+            waiting: Vec::with_capacity(step),
             config,
             tuner,
             channels: Vec::new(),
@@ -205,14 +213,30 @@ impl Receiver {
         std::mem::take(&mut self.events)
     }
 
-    /// Processes more of the recording. Blocks can be any length.
+    /// Processes more of the recording. Blocks can be any length, and how the
+    /// recording is cut into them makes no difference to what comes out.
     pub fn push(&mut self, samples: &[C32]) {
         self.push_watched(samples, |_| {});
     }
 
     /// The same, but hands over each satellite's search as it finishes. The
     /// first search is most of the wait, so this gives people something to look at.
-    pub fn push_watched(&mut self, samples: &[C32], watch: impl FnMut(Search)) {
+    pub fn push_watched(&mut self, mut samples: &[C32], mut watch: impl FnMut(Search)) {
+        while !samples.is_empty() {
+            let (some, rest) = samples.split_at(samples.len().min(self.step - self.waiting.len()));
+            self.waiting.extend_from_slice(some);
+            samples = rest;
+            if self.waiting.len() == self.step {
+                let mut step = std::mem::take(&mut self.waiting);
+                self.advance(&step, &mut watch);
+                step.clear();
+                self.waiting = step;
+            }
+        }
+    }
+
+    /// Processes one step.
+    fn advance(&mut self, samples: &[C32], watch: impl FnMut(Search)) {
         let mut tuned = Vec::new();
         let samples = match &mut self.tuner {
             Some(tuner) => {
