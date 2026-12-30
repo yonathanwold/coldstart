@@ -127,7 +127,7 @@ export class ListenView implements View {
       ['Spectrum', 'Everything on the GPS frequency. The satellites themselves are below the noise.', new Spectrum(this.do)],
       ['Message', 'The satellite’s own words, six seconds to a row.', new MessageTable(this.do)],
       ['Position', 'Ten positions a second. Point at a line to read it, click to go there.', new Strips('Position over time', POSITION, this.do)],
-      ['Trust', 'Five things a real sky wouldn’t do. Dashed lines are the limits.', new Strips('Checks over time', TRUST, this.do)],
+      ['Trust', 'Six things a real sky wouldn’t do. Dashed lines are the limits.', new Strips('Checks over time', TRUST, this.do)],
       ['Log', 'What happened, and when. Click to go there.', new LogList(this.do)],
     ].map(([name, note, instrument], i) => ({
       name: name as string,
@@ -518,7 +518,7 @@ export class ListenView implements View {
       });
       const louder = pairs.reduce((sum, n) => sum + n, 0) / pairs.length;
       return [
-        ['Heard twice', `${pairs.length} of ${heard}`],
+        pairs.length === 0 && report.wobble > 3.5 ? ['Wobble together by', `${report.wobble.toFixed(1)}°`] : ['Heard twice', `${pairs.length} of ${heard}`],
         ...(pairs.length > 0 && report.fake !== null && louder > 0.5 ? [['Louder by', `${louder.toFixed(0)} dB`] as Fact] : []),
         ['Noise', noise],
       ];

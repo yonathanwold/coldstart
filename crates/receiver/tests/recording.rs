@@ -5,32 +5,50 @@ use receiver::guard::Verdict;
 use receiver::samples::Format;
 use receiver::{Config, Event, Receiver};
 
-/// Every position from the real signals, and when the receiver first gave this verdict.
-fn listen(name: &str, verdict: Verdict) -> (Vec<Place>, Option<f64>) {
+const RATE: f64 = 2_048_000.0;
+/// Bytes in a second, with two samples to a byte.
+const BYTES: f64 = RATE / 2.0;
+
+fn bytes(name: &str) -> Vec<u8> {
     let path = format!("{}/../../web/public/{name}", env!("CARGO_MANIFEST_DIR"));
-    let bytes = std::fs::read(path).expect("a recording from the app");
-    let mut receiver = Receiver::new(Config { rate: 2_048_000.0, intermediate: 0.0 });
-    let (mut samples, mut places, mut caught) = (Vec::new(), Vec::new(), None);
-    for block in bytes.chunks(1 << 17) {
+    std::fs::read(path).expect("a recording from the app")
+}
+
+/// Everything that happens in a recording that arrives in blocks of this many bytes.
+fn events(bytes: &[u8], block: usize) -> Vec<Event> {
+    let mut receiver = Receiver::new(Config { rate: RATE, intermediate: 0.0 });
+    let (mut samples, mut events) = (Vec::new(), Vec::new());
+    for block in bytes.chunks(block) {
         samples.clear();
         Format::Packed2.decode(block, &mut samples);
         receiver.push(&samples);
-        for event in receiver.events() {
-            match event {
-                Event::Fix { story: 0, fix, .. } => places.push(fix.place),
-                Event::Checked { time, report } if report.verdict == verdict => {
-                    caught.get_or_insert(time);
+        events.append(&mut receiver.events());
+    }
+    events
+}
+
+/// Every position from the first signals found, when the receiver first gave
+/// this verdict, and its last verdict.
+fn listen(bytes: &[u8], verdict: Verdict) -> (Vec<Place>, Option<f64>, Verdict) {
+    let (mut places, mut first, mut last) = (Vec::new(), None, Verdict::Unknown);
+    for event in events(bytes, 1 << 17) {
+        match event {
+            Event::Fix { story: 0, fix, .. } => places.push(fix.place),
+            Event::Checked { time, report } => {
+                last = report.verdict;
+                if last == verdict {
+                    first.get_or_insert(time);
                 }
-                _ => {}
             }
+            _ => {}
         }
     }
-    (places, caught)
+    (places, first, last)
 }
 
 #[test]
 fn finds_a_surveyed_antenna() {
-    let (places, caught) = listen("espoo.iq", Verdict::Fake);
+    let (places, caught, _) = listen(&bytes("espoo.iq"), Verdict::Fake);
     assert_eq!(caught, None);
     assert!(places.len() > 250, "only {} positions", places.len());
     let mean = |get: fn(&Place) -> f64| places.iter().map(get).sum::<f64>() / places.len() as f64;
@@ -43,16 +61,27 @@ fn finds_a_surveyed_antenna() {
 
 #[test]
 fn catches_a_real_attack() {
-    let (places, caught) = listen("andoya.iq", Verdict::Fake);
+    let recording = bytes("andoya.iq");
     // The transmitter came on at 14:40:03 UTC, about 34 seconds into the clip.
-    let caught = caught.expect("the attack");
-    assert!((34.0..70.0).contains(&caught), "called fake at {caught:.1} s");
-    assert!(places.len() > 100, "only {} positions", places.len());
+    // Where the recording starts changes every number in the receiver a little,
+    // and it has to catch this every time.
+    std::thread::scope(|scope| {
+        for skipped in [0.0, 4.7, 9.1, 14.6] {
+            let recording = &recording[(skipped * BYTES) as usize..];
+            scope.spawn(move || {
+                let (places, caught, last) = listen(recording, Verdict::Fake);
+                let caught = caught.expect("the attack") + skipped;
+                assert!((34.0..38.0).contains(&caught), "called fake at {caught:.1} s");
+                assert_eq!(last, Verdict::Fake);
+                assert!(places.len() > 100, "only {} positions", places.len());
+            });
+        }
+    });
 }
 
 #[test]
 fn notices_real_jammers() {
-    let (places, caught) = listen("jammed.iq", Verdict::Jammed);
+    let (places, caught, _) = listen(&bytes("jammed.iq"), Verdict::Jammed);
     // They came on 28 seconds into the clip and got stronger after 58.
     let caught = caught.expect("the jammers");
     assert!((28.0..62.0).contains(&caught), "called jammed at {caught:.1} s");

@@ -50,6 +50,8 @@ export interface Report {
   noise: number;
   /** Decibels by which the satellites got stronger lately. */
   louder: number;
+  /** Degrees by which the carriers wobble together, on top of what they always did. */
+  wobble: number;
   /** Meters the position or clock jumped in the last second. */
   leap: number;
   /** Which of the two positions looks made up, if that can be told. */

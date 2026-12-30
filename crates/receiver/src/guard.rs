@@ -12,6 +12,7 @@ use crate::geo::{Vec3, norm, sub};
 use crate::receiver::{Channel, INTERVAL, Id};
 use crate::solve::Fix;
 use crate::track::{TAP, TAPS};
+use std::collections::VecDeque;
 
 /// Satellites that have to have something wrong with them, where one heard twice
 /// counts double unless it could be a reflection. More at once is somebody's work.
@@ -40,6 +41,11 @@ const GONE: f64 = 25.0;
 const MISSED: f64 = 600.0;
 /// Sudden rise in dB of most satellites at once.
 const STRONGER: f64 = 5.0;
+/// Degrees by which all carriers can start to wobble together.
+const WOBBLE: f64 = 3.5;
+/// Seconds between the satellites getting stronger and starting to wobble for the
+/// two to have the same cause.
+const TOGETHER: f64 = 10.0;
 /// Meters that the position or the clock can jump.
 const LEAP: f64 = 75.0;
 /// Seconds for which a warning stands after the last sign of trouble.
@@ -73,6 +79,8 @@ pub struct Report {
     pub noise: f64,
     /// Decibels by which the satellites are stronger than a while ago.
     pub louder: f64,
+    /// Degrees by which the carriers wobble together, on top of what they always did.
+    pub wobble: f64,
     /// Meters the position and clock moved in the last second that the
     /// receiver's own speed doesn't explain.
     pub leap: f64,
@@ -99,6 +107,11 @@ pub struct Guard {
     /// Each signal's usual strength.
     usual: Vec<(Id, f64)>,
     bent: Vec<Bent>,
+    wobble: Wobble,
+    /// When most satellites last got stronger at once.
+    stronger: Option<f64>,
+    /// Whether everything seems to come from one transmitter.
+    captured: bool,
     /// Positions from a second ago until now.
     trail: Vec<Step>,
     /// The last verdict that wasn't clear, and when.
@@ -141,16 +154,23 @@ impl Guard {
         let legible = |c: &Channel| c.id.copy == 0 && c.tracker.strength > LEGIBLE;
         bent.retain(|prn| reading.channels.iter().any(|c| c.id.prn == *prn && legible(c)));
         let louder = self.louder(reading.channels);
+        let (wobble, wobbling) = self.wobble.check(reading.channels);
+        if louder > STRONGER {
+            self.stronger = Some(reading.time);
+        }
+        let boosted = self.stronger.is_some_and(|at| reading.time - at < TOGETHER);
+        self.captured = wobbling && (self.captured || boosted);
         let leap = self.leap(reading.time, reading.fixes[0].as_ref());
 
         let doubtful =
             twins.iter().map(|&prn| if echo(reading.channels, prn) { 1 } else { 2 }).sum::<usize>()
                 + bent.iter().filter(|prn| !twins.contains(prn)).count();
-        let now = if doubtful >= ENOUGH || reading.fixes.iter().all(Option::is_some) {
+        let two_places = reading.fixes.iter().all(Option::is_some);
+        let now = if doubtful >= ENOUGH || two_places || self.captured {
             Verdict::Fake
         } else if noise > DROWNING {
             Verdict::Jammed
-        } else if doubtful > 0 || noise > LOUD || louder > STRONGER || leap > LEAP {
+        } else if doubtful > 0 || noise > LOUD || louder > STRONGER || wobbling || leap > LEAP {
             Verdict::Odd
         } else {
             Verdict::Clear
@@ -169,8 +189,11 @@ impl Guard {
             self.fake = None;
         } else if let Some(fake) = suspect(reading.channels) {
             self.fake = Some(fake);
+        } else if self.captured {
+            // The transmitter took over the signals that were already being followed.
+            self.fake = Some(0);
         }
-        Report { verdict, twins, bent, noise, louder, leap, fake: self.fake }
+        Report { verdict, twins, bent, noise, louder, wobble, leap, fake: self.fake }
     }
 
     /// Satellites whose signal has another on top of it.
@@ -210,7 +233,7 @@ impl Guard {
     /// The satellites sink into it all the same. So they do when somebody covers
     /// the antenna, and the signals alone can't tell those two apart.
     fn fainter(&mut self, time: f64, channels: &[Channel]) -> f64 {
-        for c in channels.iter().filter(|c| c.id.copy == 0 && c.tracker.prompts.len() > 2000) {
+        for c in channels.iter().filter(settled) {
             let strength = c.tracker.strength;
             match self.best.iter_mut().find(|b| b.prn == c.id.prn) {
                 Some(b) => {
@@ -234,7 +257,7 @@ impl Guard {
         const USUAL: f64 = 15.0;
         self.usual.retain(|(id, _)| channels.iter().any(|c| c.id == *id));
         let mut changes = Vec::new();
-        for c in channels.iter().filter(|c| c.id.copy == 0 && c.tracker.prompts.len() > 2000) {
+        for c in channels.iter().filter(settled) {
             let strength = c.tracker.strength;
             match self.usual.iter_mut().find(|(id, _)| *id == c.id) {
                 Some((_, usual)) => {
@@ -269,6 +292,109 @@ impl Guard {
         self.trail.push(step);
         leap
     }
+}
+
+/// How much the carriers of all satellites wobble together.
+///
+/// Every satellite keeps time with an atomic clock of its own, so the only
+/// thing that can move all of their carriers at once is the receiver's
+/// oscillator, and that one doesn't change from one moment to the next. A
+/// transmitter that plays all the satellites has an oscillator too. When it
+/// takes over, they all start to wobble in step.
+#[derive(Default)]
+struct Wobble {
+    /// The last few readings, newest last.
+    recent: VecDeque<Shared>,
+    /// Everything before that, with the old fading out.
+    usual: Shared,
+    wobbling: bool,
+}
+
+/// What the errors of the carrier loops have in common, in square radians, as a
+/// weighted sum. The weights are chosen so that their total is also one over the
+/// square of how far off the average is likely to be.
+#[derive(Clone, Copy, Default)]
+struct Shared {
+    sum: f64,
+    weight: f64,
+}
+
+impl Wobble {
+    /// Readings that say how it is now, which is two seconds.
+    const NOW: usize = 20;
+    /// Readings before those that are left out, because it may just be starting.
+    const GAP: usize = 30;
+    /// Share of the past that is kept from one reading to the next: a minute's worth.
+    const KEPT: f64 = 1.0 - INTERVAL / 60.0;
+    /// How many times the likely error something has to stand out.
+    const SURE: f64 = 5.0;
+
+    /// How many degrees more than usual, and whether that is too much.
+    fn check(&mut self, channels: &[Channel]) -> (f64, bool) {
+        self.recent.push_back(Shared::of(channels));
+        if self.recent.len() > Self::NOW + Self::GAP {
+            let old = self.recent.pop_front().expect("there are more than a few");
+            // Once it has started, what came before is all there is to go by.
+            if !self.wobbling {
+                self.usual.sum = self.usual.sum * Self::KEPT + old.sum;
+                self.usual.weight = self.usual.weight * Self::KEPT + old.weight;
+            }
+        }
+        let now = self
+            .recent
+            .iter()
+            .rev()
+            .take(Self::NOW)
+            .fold(Shared::default(), |a, b| Shared { sum: a.sum + b.sum, weight: a.weight + b.weight });
+        if now.weight == 0.0 || self.usual.weight == 0.0 {
+            return (0.0, self.wobbling);
+        }
+        let more = now.sum / now.weight - self.usual.sum / self.usual.weight;
+        let likely = (1.0 / now.weight + 1.0 / self.usual.weight).sqrt();
+        self.wobbling = more > WOBBLE.to_radians().powi(2) + Self::SURE * likely;
+        (more.max(0.0).sqrt().to_degrees(), self.wobbling)
+    }
+}
+
+impl Shared {
+    /// Compares the last tenth of a second of every pair of satellites.
+    fn of(channels: &[Channel]) -> Self {
+        const LENGTH: usize = (INTERVAL * 1000.0) as usize;
+        let steady = |c: &&Channel| settled(c) && c.tracker.lock > 0.8;
+        // For each millisecond: errors, weights, and both squared.
+        let mut sums = [[0.0f64; 4]; LENGTH];
+        let mut count = 0;
+        for c in channels.iter().filter(steady) {
+            let last = &c.tracker.prompts[c.tracker.prompts.len() - LENGTH..];
+            let errors: [f64; LENGTH] =
+                std::array::from_fn(|i| (last[i].im as f64 / last[i].re as f64).atan());
+            let mean = errors.iter().sum::<f64>() / LENGTH as f64;
+            // Signal to noise in a millisecond, and from that how far noise turns it.
+            let ratio = 10f64.powf(c.tracker.strength / 10.0) / 1000.0;
+            let weight = 4.0 * ratio * ratio / (2.0 * ratio + 1.0);
+            if errors.iter().all(|e| e.is_finite()) {
+                count += 1;
+                for (sum, error) in sums.iter_mut().zip(errors) {
+                    let e = weight * (error - mean);
+                    *sum = [sum[0] + e, sum[1] + weight, sum[2] + e * e, sum[3] + weight * weight];
+                }
+            }
+        }
+        if count < 4 {
+            return Self::default();
+        }
+        // The square of a sum, without the squares, is what the pairs add up to.
+        sums.iter().fold(Self::default(), |total, [e, w, ee, ww]| Self {
+            sum: total.sum + (e * e - ee) / 2.0,
+            weight: total.weight + (w * w - ww) / 2.0,
+        })
+    }
+}
+
+/// Signals that are known to be real satellites, or good copies of them, and
+/// have been followed for long enough to know how strong they are.
+fn settled(c: &&Channel) -> bool {
+    c.id.copy == 0 && c.announced && c.tracker.prompts.len() > 2000
 }
 
 /// Satellites with two signals, both good enough to read.

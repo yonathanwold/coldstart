@@ -106,7 +106,9 @@ function verdicts(history: History): Entry[] {
   for (const { time, value } of history.reports) {
     if (value.verdict === before) continue;
     if (value.verdict === 'fake') {
-      entries.push({ time, text: 'Some of these signals are fake', headline: 'Fake signals', bad: 'fake' });
+      const captured = value.wobble > 3.5 && value.twins.length === 0;
+      const text = captured ? 'Every satellite now comes from the same transmitter' : 'Some of these signals are fake';
+      entries.push({ time, text, headline: 'Fake signals', bad: 'fake' });
     } else if (value.verdict === 'jammed') {
       entries.push({ time, text: 'Noise is drowning the satellites', headline: 'Jammed', bad: 'odd' });
     } else if (value.verdict === 'odd') {
@@ -121,10 +123,11 @@ function verdicts(history: History): Entry[] {
 }
 
 /** What set off a warning. */
-export function reason({ twins, bent, noise, louder }: Report) {
+export function reason({ twins, bent, noise, louder, wobble }: Report) {
   if (twins.length > 0) return `${satellites(twins)} heard twice`;
   if (bent.length > 0) return `another signal on top of ${satellites(bent)}`;
   if (noise > 3) return `noise up by ${Math.round(noise)} decibels`;
   if (louder > 5) return `satellites suddenly ${Math.round(louder)} decibels stronger`;
+  if (wobble > 3.5) return 'all satellites started to wobble together';
   return 'the position or the clock jumped';
 }

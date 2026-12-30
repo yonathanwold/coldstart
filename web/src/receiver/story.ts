@@ -135,7 +135,7 @@ function settled(time: number, history: History, known: Known | null): Text {
 }
 
 function fake(time: number, history: History): Text {
-  const { twins, bent, fake } = history.report(time)!;
+  const { twins, bent, wobble, fake } = history.report(time)!;
   const [a, b] = [history.fix(0, time), history.fix(1, time)];
   if (a && b) {
     const apart = length(distance(a.value, b.value));
@@ -150,6 +150,12 @@ function fake(time: number, history: History): Text {
     return {
       heading: 'Somebody is faking this',
       body: `${capital(satellites(twins))} ${twins.length === 1 ? 'is' : 'are'} being heard twice, and there is only one of each. Now the receiver follows both copies, to see where each set leads.`,
+    };
+  }
+  if (wobble > 3.5) {
+    return {
+      heading: 'Somebody is faking this',
+      body: 'Every satellite got stronger at the same moment, and now they all wobble together. Real satellites can’t, because each one keeps its own time. These come from a single transmitter.',
     };
   }
   return {

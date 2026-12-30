@@ -20,6 +20,7 @@ export const TRUST: Strip[] = [
   check('Bent signals', 'Another one is on top', (r) => r.bent.length, 0, 4, some),
   check('Noise', 'Against the satellites', (r) => r.noise, 3, 8, decibels),
   check('Strength', 'All louder at once', (r) => Math.max(0, r.louder), 5, 8, decibels),
+  check('Wobble', 'Shared by all satellites', (r) => r.wobble, 3.5, 6, (n) => `${n.toFixed(1)}°`),
   check('Jumps', 'Faster than it moves', (r) => r.leap, 75, 110, (n) => (n < 1 ? '0 meters' : length(n))),
 ];
 

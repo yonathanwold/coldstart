@@ -16,7 +16,7 @@ export const fix = (timeOfWeek: number, place: Partial<Place> = {}, motion: Fix[
 });
 
 export const report = (changes: Partial<Report> = {}): Report => ({
-  verdict: 'clear', twins: [], bent: [], noise: 0, louder: 0, leap: 0, fake: null, ...changes,
+  verdict: 'clear', twins: [], bent: [], noise: 0, louder: 0, leap: 0, wobble: 0, fake: null, ...changes,
 });
 
 export const channel = (prn: number, changes: Partial<ChannelUpdate> = {}): ChannelUpdate => ({
