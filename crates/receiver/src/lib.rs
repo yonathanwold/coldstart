@@ -10,6 +10,9 @@
 //!
 //! [`Receiver`] runs all five over a stream of samples, and [`guard`] decides
 //! whether to believe the answer.
+//!
+//! For trying it out, [`scene`] makes recordings of places that were never
+//! recorded, including ones where somebody is sending fake signals.
 
 pub mod acquire;
 pub mod code;
@@ -17,12 +20,15 @@ pub mod complex;
 pub mod fft;
 pub mod geo;
 pub mod guard;
+pub mod message;
 pub mod nav;
 pub mod orbit;
 pub mod quiet;
 pub mod receiver;
 pub mod resample;
 pub mod samples;
+pub mod scene;
+pub mod sky;
 pub mod solve;
 pub mod spectrum;
 pub mod time;
