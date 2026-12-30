@@ -2,9 +2,44 @@
 
 A GPS receiver, written from scratch, that shows you what it's doing and notices when somebody is lying to it.
 
-Give it raw radio. It finds the satellites in the noise, reads their messages, works out where the antenna was, and keeps checking whether the signals are really from space.
+Give it raw radio. It finds the satellites in the noise, reads their messages, works out where the antenna was, and keeps checking whether the signals are really from space. Everything runs in the browser.
 
-It's going up in small pieces. The receiver is done, and the app comes next.
+![A dark map of the Black Sea with colored lines coming in from ten satellites. The receiver has found two positions, 51 km apart, and marked one of them fake in red. The panels list the satellites, each heard twice, and what gave the fake away.](docs/coldstart.png)
+
+## What's in it
+
+**Real recordings to start with.** One is from a roof in Finland whose position is known, and Coldstart lands about 7 m from it. The other is from an island in Norway where somebody was faking GPS on purpose, and Coldstart notices. Three more recreate things that happened, with simulated signals:
+
+- ships in the Black Sea whose GPS put them at an airport (2017)
+- a yacht that researchers steered off course without the crew noticing (2013)
+- a truck whose jammer kept knocking out a landing system at Newark airport (2012)
+
+**Simulate your own.** Choose a place, a time and some trouble, and it works out what an antenna there would have heard. The receiver isn't told any of it.
+
+**Open your own.** Any I/Q recording near 1575.42 MHz, from a HackRF or an RTL-SDR with an active GPS antenna for example. From 2 to 60 million samples a second, for at least 36 seconds. The file stays on your computer.
+
+**Look inside.** Every satellite has a color, and keeps it from the map to the raw signal. While it listens you can watch the signals, the sky, the match between signal and code, the spectrum, every word of the messages, the position, the five checks for fakes, and a log. Results come out as a printable report, a GPX track or CSV.
+
+![The signals of the same recording, one line for each satellite. Ten of them have a second line in red, marked fake.](docs/signals.png)
+
+## Run it
+
+`Coldstart.html` is the whole app in one file, real recordings included. Double-click it. It needs no server, no internet and nothing installed.
+
+It's too big for git, so in a fresh copy you make it yourself. With Node 22 or newer:
+
+```sh
+cd web
+npm install
+npm run page    # packs everything into Coldstart.html
+npm run dev     # or this, while changing things
+```
+
+The receiver is already compiled, so you only need Rust to change it. It also runs in a terminal:
+
+```sh
+cargo run --release -p coldstart -- web/public/espoo.iq packed2 2.048
+```
 
 ## How the receiver works
 
@@ -14,7 +49,7 @@ It's going up in small pieces. The receiver is done, and the app comes next.
 4. **Solve.** Each delay gives a distance to a known point in space. Least squares finds the one place and clock error that fit them all. ([orbit.rs](crates/receiver/src/orbit.rs), [solve.rs](crates/receiver/src/solve.rs))
 5. **Doubt.** See below. ([guard.rs](crates/receiver/src/guard.rs))
 
-The receiver is Rust with no dependencies, FFT included.
+The receiver is Rust with no dependencies, FFT included, and runs in the browser as WebAssembly. The app is TypeScript and canvas, with no framework.
 
 ## How it spots a fake
 
@@ -52,6 +87,23 @@ Two come from the [University of Texas](https://radionavlab.ae.utexas.edu/texbat
 
 To measure it again: `cargo run --release --example measure -- 30 1001`
 
+## How close it gets
+
+| Recording | Compared with | Result |
+| --- | --- | --- |
+| Simulated, open sky | The position it was made for | Typically about 1 m off, and within 5 m 95% of the time |
+| The Finnish roof, 60 seconds | Its position, measured with a geodetic receiver | About 7 m off |
+
+Simulated signals are kinder than real ones, because the upper atmosphere doesn't delay them.
+
+## Bugs worth knowing about
+
+**It found 32 satellites.** This came from [an older recording from Spain](https://gnss-sdr.org/my-first-fix/), which has a steady tone 580 kHz above the GPS frequency. A code that repeats every millisecond has a spectrum like a comb, and the tone lined up with a tooth of all 32 at once. [quiet.rs](crates/receiver/src/quiet.rs) now finds steady tones and subtracts them.
+
+**Then it found five, and there were seven.** The position looked right, so nothing seemed wrong. But that radio's clock runs about five parts in a million fast, which moves every satellite 7 kHz up, and the search stopped at 10 kHz. Two satellites were just past the end.
+
+**It accused the innocent.** In a round of 150 recordings it called two honest ones fake. One had a jammer nearby, and noise makes a weak signal's peak look bent. The other was on a street of tall buildings, where a reflection was strong enough to pass for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but the table above, from a new set of recordings, still has one false alarm.
+
 ## What it can't do
 
 - Only GPS, and only its oldest civil signal (L1 C/A). No Galileo, GLONASS or BeiDou.
@@ -63,15 +115,22 @@ To measure it again: `cargo run --release --example measure -- 30 1001`
 ## Tests
 
 ```sh
-cargo test --release
+cargo test --release    # the receiver, on simulated and real recordings
+cd web && npm test      # the app
 ```
+
+After changing the receiver, `npm run receiver` rebuilds it for the app. That needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.131.
 
 ## Other receivers
 
 [GNSS-SDR](https://gnss-sdr.org) is the serious one. [GNSScope](https://github.com/Sereinme/GNSScope) and [gnss-rcv](https://github.com/mx4/gnss-rcv) are desktop receivers in Rust.
 
-## How it's made
+## Credits
 
 Coldstart is a project by [Yonathan](https://github.com/yonathanwold), who chose the problem, set the direction and made the design decisions. The code was written with an AI assistant.
+
+The real recordings are from the [FGI OSNMA datasets](https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be) by the Finnish Geospatial Research Institute, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were cut to 60 and 75 seconds and packed down to two bits a sample. The recreated ones are based on [US Maritime Administration alert 2017-005A](https://www.maritime.dot.gov/msci/2017-005a-black-sea-gps-interference), [The Maritime Executive](https://www.maritime-executive.com/editorials/mass-gps-spoofing-attack-in-black-sea), [UT News](https://news.utexas.edu/2013/07/30/spoofing-a-superyacht-at-sea/) and [FCC 13-106](https://transition.fcc.gov/eb/Orders/2013/FCC-13-106A1.html).
+
+Orbits come from the International GNSS Service. Coastlines and names are from [Natural Earth](https://www.naturalearthdata.com). Streets and buildings are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License. The picture of Earth on the loading screen was generated with OpenAI's Codex. The typeface is [Geist](https://vercel.com/font) (Open Font License).
 
 The code is under the [MIT license](LICENSE).
