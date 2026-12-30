@@ -6,7 +6,7 @@ Give it raw radio. It finds the satellites in the noise, reads their messages, w
 
 **[Try it here](https://yonathanwold.github.io/coldstart/).** Nothing to install, and nothing you open leaves your computer.
 
-![A recording of a real attack in Norway. Coldstart finds six satellites, works out the position, flies down to it, and turns it red when it hears the same satellites twice.](docs/demo.gif)
+![A recording of a real attack in Norway. Coldstart finds six satellites, works out the position, and everything turns red two seconds after the attack begins.](docs/demo.gif)
 
 *A real spoofing test on Andøya, Norway, played at 4x. The receiver isn't told that anything is wrong.*
 
@@ -21,7 +21,7 @@ Give it raw radio. It finds the satellites in the noise, reads their messages, w
 
 **Open your own.** Any I/Q recording near 1575.42 MHz, from a HackRF or an RTL-SDR with an active GPS antenna for example. From 2 to 60 million samples a second, for at least 36 seconds. The file stays on your computer.
 
-**Look inside.** Every satellite has a color, and keeps it from the map to the raw signal. While it listens you can watch the signals, the sky, the match between signal and code, the spectrum, every word of the messages, the position, the five checks for fakes, and a log. Results come out as a printable report, a GPX track or CSV.
+**Look inside.** Every satellite has a color, and keeps it from the map to the raw signal. While it listens you can watch the signals, the sky, the match between signal and code, the spectrum, every word of the messages, the position, the six checks for fakes, and a log. Results come out as a printable report, a GPX track or CSV.
 
 ![A dark map of the Black Sea with colored lines coming in from ten satellites. The receiver has found two positions, 51 km apart, and marked one of them fake in red. The panels list the satellites, each heard twice, and what gave the fake away.](docs/coldstart.png)
 
@@ -46,6 +46,27 @@ cargo run --release -p coldstart -- web/public/espoo.iq packed2 2.048
 
 ## How the receiver works
 
+```mermaid
+flowchart TB
+    file["A recording<br/>8 or 16 bits, floats, or 2 bits packed"] --> tune
+    scene["A simulated scene<br/>scene.rs"] --> tune
+
+    subgraph receiver["The receiver, in Rust"]
+        tune["Tune and resample to 2.048 MHz<br/>resample.rs"] --> quiet["Remove steady tones<br/>quiet.rs"]
+        quiet --> search["Search for satellites<br/>acquire.rs"]
+        quiet --> track["Track each signal<br/>track.rs"]
+        search -- "a new signal, or a second copy" --> track
+        track --> read["Read its message<br/>nav.rs"]
+        read -- "time and orbits" --> solve["Solve for the position,<br/>once for each set of signals<br/>solve.rs"]
+        track -- "delays" --> solve
+        track -- "strength, shape and wobble" --> guard["Doubt it<br/>guard.rs"]
+        solve -- "one position or two" --> guard
+    end
+
+    guard --> app["The app<br/>TypeScript and canvas"]
+    guard --> cli["The command line"]
+```
+
 1. **Search.** Each satellite repeats its own code of 1,023 bits every millisecond, far below the noise. The receiver tries all 32 codes at every starting point and 81 frequencies, using FFTs, and never stops searching. ([acquire.rs](crates/receiver/src/acquire.rs))
 2. **Track.** One loop holds on to the carrier and another to the code, a thousand times a second. ([track.rs](crates/receiver/src/track.rs))
 3. **Read.** The signal flips fifty times a second. Those bits hold the time and the satellite's orbit, with a parity check on every word. ([nav.rs](crates/receiver/src/nav.rs))
@@ -62,6 +83,8 @@ So the receiver keeps looking for satellites it already has. When it hears one t
 
 A careful attacker starts with a copy that lines up with the real signal and slides it away slowly, so there is never a clear second one. While the two overlap, though, the match between signal and code stops being a clean peak, and that shows. The receiver also watches for noise, for every satellite getting louder at once, and for jumps in position.
 
+And some copies line up so well that no second one ever appears. The attack in the Norwegian recording is like that. What gives it away is timing. Every satellite carries its own atomic clock, but the copies all come from one transmitter, so when its clock wobbles they all wobble together, by a few degrees of the carrier wave. The receiver's own clock does the same, so it first learns how much is normal. If all satellites suddenly get stronger and then wobble together more than before, they are coming from one place.
+
 ### How often it's right
 
 180 simulated recordings of 80 seconds, 30 of each kind:
@@ -71,11 +94,11 @@ A careful attacker starts with a copy that lines up with the real signal and sli
 | Nothing, under an open sky | 0 of 30 | |
 | Nothing, among tall buildings | 1 of 30 | A false alarm. Another 18 looked odd for a while |
 | A jammer goes past | 0 of 30 | All 30 called jammed |
-| A fake position appears | 30 of 30 | Typically 2 seconds after it starts, 4 at worst. Told the real position from the fake one in all 30 |
-| Fake from the start | 30 of 30 | Typically 3 seconds in, 9 at worst. Told them apart in all 30 |
-| A quiet takeover | 30 of 30 | Typically 19 seconds after it starts to slide, 28 at worst, and about 530 m off by then. Recovered the real position in 24, and never mixed the two up |
+| A fake position appears | 30 of 30 | Typically 2 seconds after it starts, 5 at worst. Told the real position from the fake one in all 30 |
+| Fake from the start | 30 of 30 | Typically 3 seconds in, 12 at worst. Told them apart in all 30 |
+| A quiet takeover | 30 of 30 | Typically 19 seconds after it starts to slide, 28 at worst, and about 540 m off by then. Recovered the real position in 24, and never mixed the two up |
 
-These are attacks this project made for itself, with the place, time, movement, loudness and method drawn at random. Real ones will have quirks that these don't. An attacker close enough to cancel the real signals, or who drowns them in noise first, would leave no second copy to find.
+These are attacks this project made for itself, with the place, time, movement, loudness and method drawn at random. Real ones will have quirks that these don't. An alarm that goes off before the transmitter comes on counts as a false one. An attacker close enough to cancel the real signals, or who drowns them in noise first, would leave no second copy to find.
 
 ### On real recordings
 
@@ -83,13 +106,13 @@ Two come from the [University of Texas](https://radionavlab.ae.utexas.edu/texbat
 
 | Recording | What happens | Result |
 | --- | --- | --- |
-| `cleanStatic`, 460 seconds | Nothing | Found the position, never called it fake. It looked odd for a few seconds five times |
-| `ds1`, 460 seconds | The antenna is unplugged and a simulator plugged in at about 100 seconds | **Missed.** The real signals are gone, so there is no second copy to find |
-| Roof in Finland, first 180 seconds | Nothing | About 7 m from the surveyed position. Never called fake, but odd for a few seconds four times |
-| Jammertest 2023, 300 seconds | A transmitter copies the satellites in step with the real ones | **Caught**, about 25 seconds after it was switched on |
+| `cleanStatic`, 460 seconds | Nothing | Found the position, never called it fake. It looked odd five times, for 5 to 13 seconds |
+| `ds1`, 460 seconds | The antenna is unplugged and a simulator plugged in at about 100 seconds | **Missed.** The real signals are gone, so there is no second copy to find, and the simulator's clock is too steady to give it away. Only odd now and then |
+| Roof in Finland, first 180 seconds | Nothing | About 7 m from the surveyed position. Never called fake, but odd four times, for 5 to 15 seconds |
+| Jammertest 2023, 300 seconds | A transmitter copies the satellites in step with the real ones | **Caught**, about 2 seconds after it was switched on |
 | Jammertest 2026, 200 seconds | Three jammers send noise and get stronger in steps | **Caught.** Odd as soon as they came on, called jammed 30 seconds later, half a minute before the satellites were lost |
 
-To measure it again: `cargo run --release --example measure -- 30 1001`
+[Repeating the tests](docs/testing.md) has the files and commands for all of these.
 
 ## How close it gets
 
@@ -101,6 +124,16 @@ To measure it again: `cargo run --release --example measure -- 30 1001`
 
 Simulated signals are kinder than real ones, because the upper atmosphere doesn't delay them.
 
+## How fast it is
+
+| Recording | 60 seconds take | Memory |
+| --- | --- | --- |
+| A clip from the app, 2 million samples a second | 4.9 seconds | 13 MB |
+| The same, as WebAssembly | 8 seconds | 15 MB |
+| The original from the Finnish roof, 26 million samples a second | 16 seconds | 18 MB |
+
+Measured on one core of a laptop with an Intel Core Ultra 9 285H, in a Linux virtual machine. The WebAssembly ran in Node, which has the same engine as Chrome. Memory grows by about 6 MB with every minute, because the receiver keeps what it heard from each satellite.
+
 ## Bugs worth knowing about
 
 **It found 32 satellites.** This came from [an older recording from Spain](https://gnss-sdr.org/my-first-fix/), which has a steady tone 580 kHz above the GPS frequency. A code that repeats every millisecond has a spectrum like a comb, and the tone lined up with a tooth of all 32 at once. [quiet.rs](crates/receiver/src/quiet.rs) now finds steady tones and subtracts them.
@@ -109,11 +142,16 @@ Simulated signals are kinder than real ones, because the upper atmosphere doesn'
 
 **It accused the innocent.** In a round of 150 recordings it called two honest ones fake. One had a jammer nearby, and noise makes a weak signal's peak look bent. The other was on a street of tall buildings, where a reflection was strong enough to pass for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but the table above, from a new set of recordings, still has one false alarm.
 
+**It caught the attack by luck.** The first version that caught the real attack in Norway did it by hearing two satellites twice. But the second copies weren't the attacker's. They were faint echoes of the two strongest satellites, because every satellite's code is a little like every other's. A review found that the same recording in blocks of a different size could make the receiver miss the attack altogether. Now the size of the blocks makes no difference at all, it ignores whatever is faint enough to be an echo, and it catches the attack by the wobble instead: from 18 altered versions of the clip, with different starting points and noise, it caught all 18.
+
+**It read the time from the wrong place.** Every six seconds a satellite's message starts again with the same eight bits. On one page they also turn up in the middle, upside down, and all satellites send that page at the same moment. A recording that started just before it had 12 good satellites and never got a position. Now the receiver checks that the same bits come back six seconds later, and starts over if they don't. [nav.rs](crates/receiver/src/nav.rs)
+
 **It slept through a jammer.** The first real jamming recording took away all ten satellites, and the app still said nothing was suspicious. It was watching for the recording to get louder, but that radio turns itself down when it gets loud. Now it also watches for most satellites fading at once. [guard.rs](crates/receiver/src/guard.rs) has the details.
 
 ## What it can't do
 
 - It can't tell a jammer from somebody covering the antenna. Every satellite fades either way.
+- It has to hear a few seconds of real signals to know how much wobble is normal. If the attack is already running when the recording starts, it needs a second copy to notice.
 - Only GPS, and only its oldest civil signal (L1 C/A). No Galileo, GLONASS or BeiDou.
 - The satellites in simulated recordings follow real orbits from January 1, 2022, moved to the date you choose. The sky is realistic but not the exact one of that day.
 - It won't save simulated recordings as radio samples. Played through a transmitter they could mislead somebody's receiver, which is dangerous, and illegal almost everywhere.
@@ -126,6 +164,8 @@ Simulated signals are kinder than real ones, because the upper atmosphere doesn'
 cargo test --release    # the receiver, on simulated and real recordings
 cd web && npm test      # the app
 ```
+
+GitHub runs them after every push, the receiver's on Linux, Windows and macOS.
 
 After changing the receiver, `npm run receiver` rebuilds it for the app. That needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.131.
 

@@ -50,10 +50,15 @@ export class HowView implements View {
         p('Reflections off buildings bend the peak too, but they always travel further than the direct signal, so they arrive late, and they’re weaker. The receiver allows more on that side than on the other, and wants to see it on several satellites before it accuses anyone.'),
       ),
       section(
+        'One transmitter instead of a whole sky',
+        p('Some copies match the real signals so closely that there is no second one to find, only a louder one. But they all come out of the same box. Every real satellite keeps time with an atomic clock of its own. The copies share a single, cheaper clock, and when it wobbles they all wobble together.'),
+        p('The receiver’s own clock does that too, so it learns how much is normal first. If all satellites get stronger at the same moment and start to wobble in step, somebody has taken over. That is how it catches the real attack in Norway, 2 seconds after the transmitter comes on.'),
+      ),
+      section(
         'How often it’s right',
         p('I tested it on 180 made-up recordings, 80 seconds each, with the place, time, movement, loudness and attack drawn at random.'),
         results(),
-        p('These are attacks that this project made for itself. Real ones will have quirks that these don’t, so expect it to do worse out there. An attacker who is close enough to cancel the real signals, or who drowns them in noise first, would leave no second copy to find.'),
+        p('These are attacks that this project made for itself. Real ones will have quirks that these don’t, so expect it to do worse out there. An attacker who is close enough to cancel the real signals, or who drowns them in noise first, would leave no second copy to find. And if the attack is already running when the recording starts, there is no normal to compare the wobble with.'),
       ),
       section(
         'How close it gets',
@@ -61,11 +66,13 @@ export class HowView implements View {
         p('The antenna on the Finnish roof was measured with a geodetic receiver, and Coldstart lands about 7 meters from it. In the Norwegian jamming test it lands about 1.5 meters from the position its publishers give, before the jammers drown everything.'),
       ),
       section(
-        'Four ways to get it wrong',
+        'Six ways to get it wrong',
         p('The first version found 32 satellites in an old recording from Spain. It has a steady tone 580 kHz above the GPS frequency, and to a code that repeats every millisecond it looks like a match. Now the receiver looks for steady tones first and subtracts them.'),
         p('The second version found five in it, which was enough to land on the right roof. But that radio’s clock runs five parts in a million fast, and it had pushed two more satellites off the edge of the search. A wider search found all seven.'),
         p('Later it accused the innocent. Out of 75 honest recordings it called two fake: one near a jammer, because noise makes a weak signal’s peak look bent, and one among tall buildings, where a strong reflection passed for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but as the table shows, one false alarm is left.'),
         p('Then it slept through a real jammer. All ten satellites disappeared, and it still said nothing was suspicious. It was waiting for the recording to get louder, but that radio turns itself down when it gets loud. Now it also watches for most satellites fading at once.'),
+        p('It caught the real attack in Norway by luck. The second copies it heard there were faint echoes of the two strongest satellites, because every code is a little like every other. Feeding it the same recording in pieces of a different size was enough to miss the attack. Now the size of the pieces makes no difference, it ignores anything faint enough to be an echo, and it goes by the wobble.'),
+        p('And it could read a message from the wrong place. Each part of a satellite’s message starts with the same eight bits, but on one page they also turn up in the middle, on all satellites at once. A recording that began just then never got a position. Now the receiver checks that they come back six seconds later.'),
       ),
       section(
         'What it won’t do',
@@ -96,9 +103,9 @@ function results() {
     ['Nothing wrong, open sky', '0', ''],
     ['Nothing wrong, tall buildings', '1', 'A false alarm. Another 18 looked odd for a while.'],
     ['A jammer goes past', '0', 'All 30 called jammed.'],
-    ['A fake position appears', '30', 'Typically 2 seconds after it starts, 4 at worst. Told the real position from the fake one in all 30.'],
-    ['Fake from the start', '30', 'Typically 3 seconds in, 9 at worst. Told them apart in all 30.'],
-    ['A quiet takeover', '30', 'Typically 19 seconds after it starts to slide, 28 at worst, and about 530 meters off by then. Recovered the real position in 24.'],
+    ['A fake position appears', '30', 'Typically 2 seconds after it starts, 5 at worst. Told the real position from the fake one in all 30.'],
+    ['Fake from the start', '30', 'Typically 3 seconds in, 12 at worst. Told them apart in all 30.'],
+    ['A quiet takeover', '30', 'Typically 19 seconds after it starts to slide, 28 at worst, and about 540 meters off by then. Recovered the real position in 24.'],
   ];
   return h(
     'table',

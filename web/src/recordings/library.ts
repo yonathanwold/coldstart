@@ -187,7 +187,7 @@ export const BUILT_IN: Item[] = [
 // ---- What people add ----
 
 const SAVED = 'coldstart.made';
-const RESULTS = 'coldstart.results.2';
+const RESULTS = 'coldstart.results.3';
 
 function stored<T>(key: string, otherwise: T): T {
   try {
