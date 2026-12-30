@@ -4,7 +4,11 @@ A GPS receiver, written from scratch, that shows you what it's doing and notices
 
 Give it raw radio. It finds the satellites in the noise, reads their messages, works out where the antenna was, and keeps checking whether the signals are really from space. Everything runs in the browser.
 
-![A dark map of the Black Sea with colored lines coming in from ten satellites. The receiver has found two positions, 51 km apart, and marked one of them fake in red. The panels list the satellites, each heard twice, and what gave the fake away.](docs/coldstart.png)
+**[Try it here](https://yonathanwold.github.io/coldstart/).** Nothing to install, and nothing you open leaves your computer.
+
+![A recording of a real attack in Norway. Coldstart finds six satellites, works out the position, flies down to it, and turns it red when it hears the same satellites twice.](docs/demo.gif)
+
+*A real spoofing test on Andøya, Norway, played at 4x. The receiver isn't told that anything is wrong.*
 
 ## What's in it
 
@@ -19,19 +23,19 @@ Give it raw radio. It finds the satellites in the noise, reads their messages, w
 
 **Look inside.** Every satellite has a color, and keeps it from the map to the raw signal. While it listens you can watch the signals, the sky, the match between signal and code, the spectrum, every word of the messages, the position, the five checks for fakes, and a log. Results come out as a printable report, a GPX track or CSV.
 
+![A dark map of the Black Sea with colored lines coming in from ten satellites. The receiver has found two positions, 51 km apart, and marked one of them fake in red. The panels list the satellites, each heard twice, and what gave the fake away.](docs/coldstart.png)
+
 ![The signals of the same recording, one line for each satellite. Ten of them have a second line in red, marked fake.](docs/signals.png)
 
 ## Run it
 
-`Coldstart.html` is the whole app in one file, real recordings included. Double-click it. It needs no server, no internet and nothing installed.
-
-It's too big for git, so in a fresh copy you make it yourself. With Node 22 or newer:
+The [live version](https://yonathanwold.github.io/coldstart/) is the easiest. To run it yourself, with Node 22 or newer:
 
 ```sh
 cd web
 npm install
-npm run page    # packs everything into Coldstart.html
-npm run dev     # or this, while changing things
+npm run dev     # prints an address to open
+npm run page    # or packs it all into Coldstart.html, which works offline with a double click
 ```
 
 The receiver is already compiled, so you only need Rust to change it. It also runs in a terminal:
