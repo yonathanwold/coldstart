@@ -97,3 +97,14 @@ fn block_size_makes_no_difference() {
         assert!(story(block) == expected, "blocks of {block} bytes give something else");
     }
 }
+
+#[test]
+fn echoes_of_strong_satellites_are_not_satellites() {
+    // The transmitter plays along with the real sky, so nothing in here is far
+    // enough from anything else to be heard twice.
+    for event in events(&bytes("andoya.iq"), 1 << 17) {
+        if let Event::Joined { time, id } = event {
+            assert_eq!(id.copy, 0, "heard satellite {} a second time at {time:.1} s", id.prn);
+        }
+    }
+}

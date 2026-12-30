@@ -35,6 +35,10 @@ const SMOOTHING: f64 = 100.0;
 const WEAKEST: f64 = 27.0;
 /// Signals stronger than this can be read almost without errors.
 const READABLE: f64 = 31.0;
+/// The codes of two satellites are a little alike, so a strong signal leaves
+/// faint echoes in everyone else's. They come out at least this many decibels
+/// weaker, a few strong ones together included.
+const FAINTER: f64 = 15.0;
 /// Two signals this many chips apart or less can't be told apart.
 const SAME: f64 = 1.1;
 /// Meters off that make a signal belong to someone else's story.
@@ -368,9 +372,13 @@ impl Receiver {
 
     fn track_until(&mut self, sample: u64) {
         let time = self.time();
+        let faintest = faintest(&self.channels);
         for channel in &mut self.channels {
             let id = channel.id;
-            if !channel.announced && channel.decoder.has_bits() && channel.tracker.strength > READABLE {
+            if !channel.announced
+                && channel.decoder.has_bits()
+                && channel.tracker.strength > READABLE.max(faintest)
+            {
                 channel.announced = true;
                 self.events.push(Event::Joined { time, id });
             }
@@ -400,6 +408,7 @@ impl Receiver {
     fn tidy(&mut self) {
         let time = self.time();
         let rate = self.config.rate;
+        let faintest = faintest(&self.channels);
         let end = self.base + self.buffer.len() as u64;
         let phases: Vec<(Id, f64)> =
             self.channels.iter().map(|c| (c.id, c.tracker.delay(end) * c.tracker.code_rate / rate)).collect();
@@ -415,7 +424,8 @@ impl Receiver {
             .filter(|c| {
                 let patience = if c.announced { 3.0 } else { 1.5 };
                 let nonsense = time - c.began > 8.0 && !c.decoder.has_bits()
-                    || time - c.began > 25.0 && c.decoder.sent(0).is_none();
+                    || time - c.began > 25.0 && c.decoder.sent(0).is_none()
+                    || time - c.began > 3.0 && !c.announced && c.tracker.strength < faintest;
                 c.weak_for > patience || nonsense || twin(c.id)
             })
             .map(|c| (c.id, c.announced))
@@ -533,6 +543,12 @@ impl Receiver {
         self.buffer.drain(..(keep - self.base) as usize);
         self.base = keep;
     }
+}
+
+/// Anything weaker than this, in dB-Hz, could be an echo of the strongest signal
+/// in another satellite's code.
+pub fn faintest(channels: &[Channel]) -> f64 {
+    channels.iter().map(|c| c.tracker.strength).fold(0.0, f64::max) - FAINTER
 }
 
 /// A signal's place among the others.

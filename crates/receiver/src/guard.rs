@@ -9,7 +9,7 @@
 //! Capkun, "SPREE: A Spoofing Resistant GPS Receiver" (2016).
 
 use crate::geo::{Vec3, norm, sub};
-use crate::receiver::{Channel, INTERVAL, Id};
+use crate::receiver::{Channel, INTERVAL, Id, faintest};
 use crate::solve::Fix;
 use crate::track::{TAP, TAPS};
 use std::collections::VecDeque;
@@ -399,7 +399,8 @@ fn settled(c: &&Channel) -> bool {
 
 /// Satellites with two signals, both good enough to read.
 fn twins(channels: &[Channel]) -> Vec<u8> {
-    let good = |c: &&Channel| c.decoder.has_bits() && c.tracker.lock > 0.5 && c.tracker.strength > 30.0;
+    let enough = faintest(channels).max(30.0);
+    let good = |c: &&Channel| c.decoder.has_bits() && c.tracker.lock > 0.5 && c.tracker.strength > enough;
     let first = channels.iter().filter(good).filter(|c| c.id.copy == 0);
     first
         .filter(|a| channels.iter().filter(good).any(|b| b.id == Id { copy: 1, ..a.id }))
