@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coldstart</title>
+    <meta name="description" content="A GPS receiver that runs in your browser. Give it raw radio and it finds the satellites, works out where the antenna was, and tells you if somebody was faking it." />
+    <meta name="theme-color" content="#08090a" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <style>
+      /* Enough to show the first screen before the rest has loaded. */
+      html { background: #08090a; color-scheme: dark; }
+      #earth { position: fixed; inset: 0; background: #050505; overflow: hidden; }
+      #earth .sky, #earth img, #earth .sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+      #earth img { object-fit: cover; }
+      #earth .orbit { fill: none; stroke: none; }
+    </style>
+  </head>
+  <body>
+    <div id="earth" data-on="true">
+      <div class="sky">
+        <img src="./src/earth.jpg" alt="" />
+        <svg viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><linearGradient id="hues" gradientUnits="userSpaceOnUse" x1="0" x2="1672" y1="0" y2="0"></linearGradient></defs>
+          <path class="orbit" pathLength="1" d="M0 344.2C80 310.3 160 282.9 240 259.1C320 235.4 400 215.6 480 200.1C560 184.7 640 173.8 720 168.3C800 162.9 880 163 960 169.2C1040 175.3 1120 187.2 1200 205.2C1280 223.2 1360 247.1 1440 278.3C1520 309.6 1600 349.3 1680 400.3" />
+          <g></g>
+        </svg>
+      </div>
+      <div class="says" role="status">
+        <p class="name"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4" /><ellipse cx="10" cy="10" rx="9" ry="4.2" transform="rotate(-32 10 10)" /></svg><span>Coldstart</span></p>
+        <p class="status"></p>
+      </div>
+    </div>
+    <header id="bar">
+      <a class="name" href="#/"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.4" /><ellipse cx="10" cy="10" rx="9" ry="4.2" transform="rotate(-32 10 10)" /></svg><span>Coldstart</span></a>
+      <nav>
+        <a href="#/">Recordings</a>
+        <a href="#/make">Simulate</a>
+        <a href="#/how">How it works</a>
+      </nav>
+      <div id="actions"></div>
+    </header>
+    <div id="page"></div>
+    <noscript>Coldstart does all its work in the browser, so it needs JavaScript.</noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
