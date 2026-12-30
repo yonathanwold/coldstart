@@ -1,0 +1,4 @@
+# Vector instructions make tracking about twice as fast, and every current
+# browser has them.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]
