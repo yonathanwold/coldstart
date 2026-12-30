@@ -9,15 +9,17 @@ use receiver::samples::Format;
 use receiver::{Config, Event, RATES, Receiver, time};
 use std::error::Error;
 use std::fs::File;
-use std::io::Read;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::io::{Read, Seek, SeekFrom};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const USAGE: &str = "\
-Usage: coldstart <file> <format> <rate> [offset]
+Usage: coldstart <file> <format> <rate> [offset [start [seconds]]]
 
   format   packed2, int8, uint8, int16 or float32 as I/Q pairs, or real8
   rate     million samples a second, from 2 to 60
   offset   where the GPS carrier sits in the recording, in MHz (default 0)
+  start    seconds to skip at the beginning (default 0)
+  seconds  how much to listen to after that (default all of it)
 
 Example: coldstart web/public/espoo.iq packed2 2.048";
 
@@ -28,6 +30,8 @@ struct Options {
     path: String,
     format: Format,
     config: Config,
+    start: f64,
+    seconds: f64,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -40,22 +44,29 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 
 fn parse(args: &[String]) -> Option<Options> {
-    let (path, format, rate, offset) = match args {
-        [path, format, rate] => (path, format, rate, "0"),
-        [path, format, rate, offset] => (path, format, rate, offset.as_str()),
+    let [path, format, numbers @ ..] = args else { return None };
+    let numbers: Vec<f64> = numbers.iter().map(|n| n.parse().ok()).collect::<Option<_>>()?;
+    let (rate, rest) = numbers.split_first()?;
+    let (offset, start, seconds) = match *rest {
+        [] => (0.0, 0.0, f64::INFINITY),
+        [offset] => (offset, 0.0, f64::INFINITY),
+        [offset, start] => (offset, start, f64::INFINITY),
+        [offset, start, seconds] => (offset, start, seconds),
         _ => return None,
     };
-    let rate = rate.parse::<f64>().ok()? * 1e6;
-    let intermediate = offset.parse::<f64>().ok()? * 1e6;
-    RATES.contains(&rate).then_some(Options {
-        path: path.clone(),
-        format: Format::from_name(format)?,
-        config: Config { rate, intermediate },
-    })
+    let config = Config { rate: rate * 1e6, intermediate: offset * 1e6 };
+    let format = Format::from_name(format)?;
+    let good = RATES.contains(&config.rate) && start >= 0.0 && seconds > 0.0;
+    good.then(|| Options { path: path.clone(), format, config, start, seconds })
 }
 
-fn run(Options { path, format, config }: Options) -> Result<(), Box<dyn Error>> {
+fn run(Options { path, format, config, start, seconds }: Options) -> Result<(), Box<dyn Error>> {
+    // Whole bytes of whole samples, and no sample is longer than eight bytes.
+    let bytes_in = |seconds: f64| (seconds * config.rate * format.bits() as f64 / 64.0) as u64 * 8;
     let mut file = File::open(&path).map_err(|e| format!("can't open {path}: {e}"))?;
+    file.seek(SeekFrom::Start(bytes_in(start)))?;
+    let mut file = file.take(bytes_in(seconds));
+    let began = Instant::now();
     let mut receiver = Receiver::new(config);
     let mut bytes = Vec::new();
     let mut samples = Vec::new();
@@ -120,6 +131,8 @@ fn run(Options { path, format, config }: Options) -> Result<(), Box<dyn Error>> 
         }
     }
 
+    let took = began.elapsed().as_secs_f64();
+    println!("Went through {:.0} s of radio in {took:.1} s", receiver.time());
     let (Some(fix), Some(week)) = (last, week) else {
         println!("Not enough for a position. That takes four satellites and up to 36 seconds.");
         return Ok(());
