@@ -3,5 +3,12 @@
 version = 4
 
 [[package]]
+name = "coldstart"
+version = "0.1.0"
+dependencies = [
+ "receiver",
+]
+
+[[package]]
 name = "receiver"
 version = "0.1.0"

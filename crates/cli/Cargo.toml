@@ -1,0 +1,10 @@
+[package]
+name = "coldstart"
+description = "Finds where a GPS recording was made."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+receiver = { path = "../receiver" }
