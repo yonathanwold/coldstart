@@ -196,6 +196,11 @@ impl Guard {
         Report { verdict, twins, bent, noise, louder, wobble, leap, fake: self.fake }
     }
 
+    /// For when the receiver's idea of the time was wrong, and is about to jump.
+    pub fn forget_positions(&mut self) {
+        self.trail.clear();
+    }
+
     /// Satellites whose signal has another on top of it.
     fn bent(&mut self, shapes: &[(Id, [f32; TAPS])]) -> Vec<u8> {
         if !shapes.is_empty() {

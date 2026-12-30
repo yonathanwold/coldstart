@@ -70,7 +70,11 @@ pub fn subframe(e: &Ephemeris, time: f64) -> Vec<f32> {
     };
     data[0] = 0x8b << 16;
     data[1] = ((count + 1) % 100_800) << 7 | id << 2;
+    encode(&data)
+}
 
+/// The bits of ten words, with their parity.
+pub(crate) fn encode(data: &[u32; WORDS]) -> Vec<f32> {
     let mut bits = Vec::with_capacity(300);
     let (mut d29, mut d30) = (0, 0);
     for (index, &plain) in data.iter().enumerate() {

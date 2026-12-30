@@ -29,6 +29,8 @@ pub enum Learned {
     /// Found where subframes begin, so the time of transmission is known.
     Time {
         seconds_of_week: f64,
+        /// It said something else before, and that was wrong.
+        corrected: bool,
     },
     /// Received one word.
     Word {
@@ -43,7 +45,7 @@ pub enum Learned {
 }
 
 /// Where a subframe starts, and when it was sent.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct Anchor {
     bit: usize,
     /// Which subframe of the five, from 1.
@@ -60,6 +62,8 @@ pub struct Decoder {
     first_period: Option<usize>,
     bits: Vec<bool>,
     anchor: Option<Anchor>,
+    /// Whether the next subframe started where the anchor said it would.
+    sure: bool,
     /// Words read so far, counted from the first whole word before the anchor.
     next_word: usize,
     subframes: [Words; 5],
@@ -75,6 +79,7 @@ impl Decoder {
             first_period: None,
             bits: Vec::new(),
             anchor: None,
+            sure: false,
             next_word: 0,
             subframes: [[None; WORDS]; 5],
             ephemeris: None,
@@ -123,9 +128,20 @@ impl Decoder {
         }
 
         if self.anchor.is_none() {
-            self.anchor = find_subframe(&self.bits);
+            self.anchor = subframes(&self.bits).next();
             if let Some(anchor) = self.anchor {
-                learned.push(Learned::Time { seconds_of_week: anchor.sent });
+                learned.push(Learned::Time { seconds_of_week: anchor.sent, corrected: false });
+            }
+        }
+        if let Some(anchor) = self.anchor.filter(|_| !self.sure)
+            && let Some(proven) = proven_subframe(&self.bits)
+        {
+            self.sure = true;
+            if proven != anchor {
+                self.anchor = Some(proven);
+                self.next_word = 0;
+                self.subframes = [[None; WORDS]; 5];
+                learned.push(Learned::Time { seconds_of_week: proven.sent, corrected: true });
             }
         }
         if let Some(anchor) = self.anchor {
@@ -206,10 +222,30 @@ fn find_bits(prompts: &[C32]) -> Option<usize> {
     clear.then(|| SETTLE.next_multiple_of(PERIODS_PER_BIT) + scores[0].1)
 }
 
-/// Looks for the preamble followed by two words that pass parity.
-fn find_subframe(bits: &[bool]) -> Option<Anchor> {
-    let last = bits.len().checked_sub(2 * BITS_PER_WORD)?;
-    (2..=last).find_map(|bit| {
+/// Looks for a subframe that is followed by the next one.
+///
+/// Nothing stops the preamble from turning up in the middle of a message. Page
+/// 13 of subframe 4 even has it upside down at the start of a word, and all the
+/// satellites send that page at the same time. What gives it away is that it
+/// isn't there again six seconds later.
+fn proven_subframe(bits: &[bool]) -> Option<Anchor> {
+    const LENGTH: usize = WORDS * BITS_PER_WORD;
+    let starts: Vec<Anchor> = subframes(bits).collect();
+    let next = |a: &Anchor| {
+        starts.iter().any(|b| {
+            b.bit == a.bit + LENGTH
+                && b.inverted == a.inverted
+                && b.subframe == a.subframe % 5 + 1
+                && b.sent == (a.sent + SUBFRAME) % (100_800.0 * SUBFRAME)
+        })
+    };
+    starts.iter().find(|a| next(a)).copied()
+}
+
+/// Everywhere the preamble is followed by two words that pass parity.
+fn subframes(bits: &[bool]) -> impl Iterator<Item = Anchor> {
+    let last = (bits.len() + 1).saturating_sub(2 * BITS_PER_WORD);
+    (2..last).filter_map(|bit| {
         let seen = bits[bit..bit + 8].iter().fold(0u8, |n, &b| n << 1 | b as u8);
         let inverted = match seen {
             PREAMBLE => false,
@@ -269,6 +305,7 @@ pub fn field(data: u32, first: usize, length: usize) -> u32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::message::encode;
 
     #[test]
     fn parity_catches_any_one_or_two_wrong_bits() {
@@ -284,6 +321,36 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn a_preamble_in_the_wrong_place_is_found_out() {
+        let subframe = |id: u32, start: u32| {
+            let mut data = [0xaa_aaaa; WORDS];
+            data[0] = 0x8b << 16;
+            data[1] = (start + 1) << 7 | id << 2;
+            if id == 4 {
+                // Page 13 starts its third word with the preamble upside down.
+                // The fourth then passes for the time.
+                data[2] = 0b0111_0100 << 16;
+                data[3] = 5000 << 7 | 2 << 2;
+            }
+            encode(&data)
+        };
+        let bits: Vec<f32> = (0..4).flat_map(|n| subframe((3 + n) % 5 + 1, 1000 + n)).collect();
+        // Starting just after the real preamble.
+        let prompts: Vec<C32> =
+            bits[40..].iter().flat_map(|&b| [C32::new(b, 0.0); PERIODS_PER_BIT]).collect();
+        let mut decoder = Decoder::new(1);
+        let mut times = Vec::new();
+        for end in (100..=prompts.len()).step_by(20) {
+            times.extend(decoder.read(&prompts[..end]).into_iter().filter_map(|l| match l {
+                Learned::Time { seconds_of_week, corrected } => Some((seconds_of_week, corrected)),
+                _ => None,
+            }));
+        }
+        assert_eq!(times, [(4999.0 * SUBFRAME, false), (1001.0 * SUBFRAME, true)]);
+        assert_eq!(decoder.sent(0), Some(1000.0 * SUBFRAME + 40.0 * 0.02));
     }
 
     #[test]

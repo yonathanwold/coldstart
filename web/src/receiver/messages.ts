@@ -78,7 +78,7 @@ export type Message =
   | { kind: 'quietened'; tones: number[] }
   | { kind: 'searched'; found: number[] }
   | ({ kind: 'joined'; time: number } & Signal)
-  | ({ kind: 'clock'; time: number; secondsOfWeek: number; inverted: boolean } & Signal)
+  | ({ kind: 'clock'; time: number; secondsOfWeek: number; inverted: boolean; corrected: boolean } & Signal)
   | ({ kind: 'word'; time: number; subframe: number; index: number; data: number | null; period: number } & Signal)
   | ({ kind: 'orbit'; time: number; orbit: Orbit } & Signal)
   | ({ kind: 'lost'; time: number } & Signal)

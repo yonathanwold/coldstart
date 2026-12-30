@@ -232,7 +232,12 @@ export class History {
       }
       case 'clock': {
         const track = this.latest(m);
-        if (track && m.inverted) track.sign = -1;
+        if (track) track.sign = m.inverted ? -1 : 1;
+        if (m.corrected) {
+          // Everything read so far was read from the wrong place.
+          track?.words.splice(0);
+          this.clock = null;
+        }
         // The time given is for the start of the subframe, and it takes the
         // first two words, 1.2 seconds, to read it.
         this.clock ??= { time: m.time, secondsOfWeek: m.secondsOfWeek - (m.time - 1.2) };

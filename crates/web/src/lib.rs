@@ -34,6 +34,7 @@ enum Message {
         copy: u8,
         seconds_of_week: f64,
         inverted: bool,
+        corrected: bool,
     },
     Word {
         time: f64,
@@ -383,9 +384,9 @@ impl Engine {
             Event::Searched { found, .. } => Message::Searched { found },
             Event::Joined { time, id } => Message::Joined { time, prn: id.prn, copy: id.copy },
             Event::Learned { time, id: id @ Id { prn, copy }, what } => match what {
-                Learned::Time { seconds_of_week } => {
+                Learned::Time { seconds_of_week, corrected } => {
                     let inverted = self.channel(id).is_some_and(|c| c.decoder.bits().2);
-                    Message::Clock { time, prn, copy, seconds_of_week, inverted }
+                    Message::Clock { time, prn, copy, seconds_of_week, inverted, corrected }
                 }
                 Learned::Word { subframe, index, data, period } => {
                     Message::Word { time, prn, copy, subframe, index, data, period }

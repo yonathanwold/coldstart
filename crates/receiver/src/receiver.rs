@@ -387,6 +387,7 @@ impl Receiver {
                 if channel.tracker.prompts.len().is_multiple_of(20) {
                     for what in channel.decoder.read(&channel.tracker.prompts) {
                         match &what {
+                            Learned::Time { corrected: true, .. } => self.clock = None,
                             Learned::Ionosphere(model) => self.ionosphere = Some(*model),
                             Learned::Orbit(orbit) => {
                                 self.orbits.retain(|e| e.prn != id.prn);
@@ -450,6 +451,11 @@ impl Receiver {
                 .filter_map(|c| c.sent(sample, rate))
                 .reduce(f64::max)
                 .map(|latest| latest + TRAVEL - recorded);
+            // Nothing measured by an old clock means anything by the new one.
+            self.guard.forget_positions();
+            for channel in &mut self.channels {
+                channel.smoother = None;
+            }
         }
         let Some(clock) = self.clock else { return [None, None] };
         let received = clock + recorded;

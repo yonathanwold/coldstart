@@ -32,7 +32,7 @@ export function started() {
   const history = new History();
   add(history, 2.2, [
     { kind: 'searched', found: [1, 11] },
-    { kind: 'clock', time: 2.2, prn: 1, copy: 0, secondsOfWeek: 368_601, inverted: true },
+    { kind: 'clock', time: 2.2, prn: 1, copy: 0, secondsOfWeek: 368_601, inverted: true, corrected: false },
   ], [channel(1), channel(11)]);
   return history;
 }
