@@ -17,7 +17,7 @@ describe('files', () => {
 
 describe('sharing', () => {
   it('puts a recording in an address and gets it back', () => {
-    expect(recreated).toHaveLength(3);
+    expect(recreated).toHaveLength(2);
     for (const scenario of recreated) {
       const address = encode('Café, 3 km', scenario);
       expect(address).toMatch(/^[\w-]+$/);

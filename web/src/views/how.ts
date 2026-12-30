@@ -58,13 +58,14 @@ export class HowView implements View {
       section(
         'How close it gets',
         p('On made-up recordings with an open sky it’s typically about a meter off. Real signals are harder. The upper atmosphere delays them by several meters, and the correction for that is only sent every 12.5 minutes, so a short recording usually misses it.'),
-        p('On the real recording it lands on the roof that the notes name, 14 meters from where ', link('GNSS-SDR', 'https://gnss-sdr.org/'), ' puts it. Nobody published exactly where the antenna stood.'),
+        p('The antenna on the Finnish roof was measured with a geodetic receiver, and Coldstart lands about 7 meters from it. In the Norwegian jamming test it lands about 1.5 meters from the position its publishers give, before the jammers drown everything.'),
       ),
       section(
-        'Three ways to get it wrong',
-        p('The first version found 32 satellites in the real recording. There is a steady tone 580 kHz above the GPS frequency, and to a code that repeats every millisecond it looks like a match. Now the receiver looks for steady tones first and subtracts them.'),
-        p('The second version found five, which was enough to land on the right roof. But that radio’s clock runs five parts in a million fast, and it had pushed two more satellites off the edge of the search. A wider search found all seven.'),
+        'Four ways to get it wrong',
+        p('The first version found 32 satellites in an old recording from Spain. It has a steady tone 580 kHz above the GPS frequency, and to a code that repeats every millisecond it looks like a match. Now the receiver looks for steady tones first and subtracts them.'),
+        p('The second version found five in it, which was enough to land on the right roof. But that radio’s clock runs five parts in a million fast, and it had pushed two more satellites off the edge of the search. A wider search found all seven.'),
         p('Later it accused the innocent. Out of 75 honest recordings it called two fake: one near a jammer, because noise makes a weak signal’s peak look bent, and one among tall buildings, where a strong reflection passed for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but as the table shows, one false alarm is left.'),
+        p('Then it slept through a real jammer. All ten satellites disappeared, and it still said nothing was suspicious. It was waiting for the recording to get louder, but that radio turns itself down when it gets loud. Now it also watches for most satellites fading at once.'),
       ),
       section(
         'What it won’t do',
@@ -93,7 +94,7 @@ export class HowView implements View {
 function results() {
   const rows: [string, string, string][] = [
     ['Nothing wrong, open sky', '0', ''],
-    ['Nothing wrong, tall buildings', '1', 'A false alarm. Another 14 looked odd for a while.'],
+    ['Nothing wrong, tall buildings', '1', 'A false alarm. Another 18 looked odd for a while.'],
     ['A jammer goes past', '0', 'All 30 called jammed.'],
     ['A fake position appears', '30', 'Typically 2 seconds after it starts, 4 at worst. Told the real position from the fake one in all 30.'],
     ['Fake from the start', '30', 'Typically 3 seconds in, 9 at worst. Told them apart in all 30.'],

@@ -85,7 +85,7 @@ export function textFor(stage: Stage, time: number, history: History, known: Kno
     case 'jammed':
       return {
         heading: 'Drowned out',
-        body: `${report!.noise > 3 ? `The noise is ${Math.round(report!.noise)} decibels louder than it was` : 'The noise is dying down again'}. The satellites are still up there, but ${history.fix(0, time) ? 'they are getting hard to hear' : 'nothing they say gets through'}.`,
+        body: `${report!.noise > 3 ? `The noise has risen ${Math.round(report!.noise)} decibels against the satellites` : 'The noise is dying down again'}. The satellites are still up there, but ${history.fix(0, time) ? 'they are getting hard to hear' : 'nothing they say gets through'}.`,
       };
     case 'fake':
       return fake(time, history);
@@ -117,8 +117,8 @@ function settled(time: number, history: History, known: Known | null): Text {
   const mean = history.position(0, time)!;
   if (known) {
     return {
-      heading: 'On the right roof',
-      body: `This antenna’s position was measured with a geodetic receiver. Coldstart lands ${length(distance(mean, known.reference))} from it, using nothing but the raw radio.`,
+      heading: 'In the right place',
+      body: `This antenna’s real position is known. Coldstart lands ${length(distance(mean, known.reference))} from it, using nothing but the raw radio.`,
     };
   }
   const n = capital(count(fix.satellites.length));

@@ -8,11 +8,10 @@ Give it raw radio. It finds the satellites in the noise, reads their messages, w
 
 ## What's in it
 
-**Real recordings to start with.** One is from a roof in Finland whose position is known, and Coldstart lands about 7 m from it. The other is from an island in Norway where somebody was faking GPS on purpose, and Coldstart notices. Three more recreate things that happened, with simulated signals:
+**Real recordings to start with.** One is from a roof in Finland whose position is known, and Coldstart lands about 7 m from it. The other two are from a yearly test in Norway: in one somebody fakes GPS, and in the other three jammers drown it out. Coldstart notices both. Two more recreate things that happened, with simulated signals:
 
 - ships in the Black Sea whose GPS put them at an airport (2017)
 - a yacht that researchers steered off course without the crew noticing (2013)
-- a truck whose jammer kept knocking out a landing system at Newark airport (2012)
 
 **Simulate your own.** Choose a place, a time and some trouble, and it works out what an antenna there would have heard. The receiver isn't told any of it.
 
@@ -66,7 +65,7 @@ A careful attacker starts with a copy that lines up with the real signal and sli
 | What happens | Called fake | In detail |
 | --- | --- | --- |
 | Nothing, under an open sky | 0 of 30 | |
-| Nothing, among tall buildings | 1 of 30 | A false alarm. Another 14 looked odd for a while |
+| Nothing, among tall buildings | 1 of 30 | A false alarm. Another 18 looked odd for a while |
 | A jammer goes past | 0 of 30 | All 30 called jammed |
 | A fake position appears | 30 of 30 | Typically 2 seconds after it starts, 4 at worst. Told the real position from the fake one in all 30 |
 | Fake from the start | 30 of 30 | Typically 3 seconds in, 9 at worst. Told them apart in all 30 |
@@ -76,7 +75,7 @@ These are attacks this project made for itself, with the place, time, movement, 
 
 ### On real recordings
 
-Two come from the [University of Texas](https://radionavlab.ae.utexas.edu/texbat/), which staged its attacks in a lab. The other two are from the [Finnish Geospatial Research Institute](https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be), one of them a field test in Norway with a real transmitter.
+Two come from the [University of Texas](https://radionavlab.ae.utexas.edu/texbat/), which staged its attacks in a lab. The others are from the Finnish Geospatial Research Institute ([one](https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be), [two](https://doi.org/10.23729/fd-402e85c7-bad7-3ec6-b790-790307a3bab8)). Two of those are field tests in Norway with real transmitters.
 
 | Recording | What happens | Result |
 | --- | --- | --- |
@@ -84,6 +83,7 @@ Two come from the [University of Texas](https://radionavlab.ae.utexas.edu/texbat
 | `ds1`, 460 seconds | The antenna is unplugged and a simulator plugged in at about 100 seconds | **Missed.** The real signals are gone, so there is no second copy to find |
 | Roof in Finland, first 180 seconds | Nothing | About 7 m from the surveyed position. Never called fake, but odd for a few seconds four times |
 | Jammertest 2023, 300 seconds | A transmitter copies the satellites in step with the real ones | **Caught**, about 25 seconds after it was switched on |
+| Jammertest 2026, 200 seconds | Three jammers send noise and get stronger in steps | **Caught.** Odd as soon as they came on, called jammed 30 seconds later, half a minute before the satellites were lost |
 
 To measure it again: `cargo run --release --example measure -- 30 1001`
 
@@ -93,6 +93,7 @@ To measure it again: `cargo run --release --example measure -- 30 1001`
 | --- | --- | --- |
 | Simulated, open sky | The position it was made for | Typically about 1 m off, and within 5 m 95% of the time |
 | The Finnish roof, 60 seconds | Its position, measured with a geodetic receiver | About 7 m off |
+| The Norwegian jamming test, before the satellites were lost | The position its publishers give | About 1.5 m off |
 
 Simulated signals are kinder than real ones, because the upper atmosphere doesn't delay them.
 
@@ -104,8 +105,11 @@ Simulated signals are kinder than real ones, because the upper atmosphere doesn'
 
 **It accused the innocent.** In a round of 150 recordings it called two honest ones fake. One had a jammer nearby, and noise makes a weak signal's peak look bent. The other was on a street of tall buildings, where a reflection was strong enough to pass for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but the table above, from a new set of recordings, still has one false alarm.
 
+**It slept through a jammer.** The first real jamming recording took away all ten satellites, and the app still said nothing was suspicious. It was watching for the recording to get louder, but that radio turns itself down when it gets loud. Now it also watches for most satellites fading at once. [guard.rs](crates/receiver/src/guard.rs) has the details.
+
 ## What it can't do
 
+- It can't tell a jammer from somebody covering the antenna. Every satellite fades either way.
 - Only GPS, and only its oldest civil signal (L1 C/A). No Galileo, GLONASS or BeiDou.
 - The satellites in simulated recordings follow real orbits from January 1, 2022, moved to the date you choose. The sky is realistic but not the exact one of that day.
 - It won't save simulated recordings as radio samples. Played through a transmitter they could mislead somebody's receiver, which is dangerous, and illegal almost everywhere.
@@ -129,7 +133,7 @@ After changing the receiver, `npm run receiver` rebuilds it for the app. That ne
 
 Coldstart is a project by [Yonathan](https://github.com/yonathanwold), who chose the problem, set the direction and made the design decisions. The code was written with an AI assistant.
 
-The real recordings are from the [FGI OSNMA datasets](https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be) by the Finnish Geospatial Research Institute, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were cut to 60 and 75 seconds and packed down to two bits a sample. The recreated ones are based on [US Maritime Administration alert 2017-005A](https://www.maritime.dot.gov/msci/2017-005a-black-sea-gps-interference), [The Maritime Executive](https://www.maritime-executive.com/editorials/mass-gps-spoofing-attack-in-black-sea), [UT News](https://news.utexas.edu/2013/07/30/spoofing-a-superyacht-at-sea/) and [FCC 13-106](https://transition.fcc.gov/eb/Orders/2013/FCC-13-106A1.html).
+The real recordings are from the [FGI OSNMA datasets](https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be) and the [FGI Jammertest datasets](https://doi.org/10.23729/fd-402e85c7-bad7-3ec6-b790-790307a3bab8) by the Finnish Geospatial Research Institute, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were cut to between 60 and 92 seconds and packed down to two bits a sample. The recreated ones are based on [US Maritime Administration alert 2017-005A](https://www.maritime.dot.gov/msci/2017-005a-black-sea-gps-interference), [The Maritime Executive](https://www.maritime-executive.com/editorials/mass-gps-spoofing-attack-in-black-sea) and [UT News](https://news.utexas.edu/2013/07/30/spoofing-a-superyacht-at-sea/).
 
 Orbits come from the International GNSS Service. Coastlines and names are from [Natural Earth](https://www.naturalearthdata.com). Streets and buildings are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License. The picture of Earth on the loading screen was generated with OpenAI's Codex. The typeface is [Geist](https://vercel.com/font) (Open Font License).
 

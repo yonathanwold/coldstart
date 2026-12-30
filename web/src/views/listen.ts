@@ -506,8 +506,10 @@ export class ListenView implements View {
     if (!report) return [];
     const alive = history.alive(time).filter((t) => t.announced <= time);
     const heard = new Set(alive.map((t) => t.prn)).size;
+    // Some may have turned up after the first search.
+    const known = new Set(history.tracks.filter((t) => t.announced <= time).map((t) => t.prn)).size;
     const noise = `Up ${Math.max(0, report.noise).toFixed(0)} dB`;
-    if (report.verdict === 'jammed') return [['Noise', noise], ['Still heard', `${heard} of ${history.found.length}`]];
+    if (report.verdict === 'jammed') return [['Noise', noise], ['Still heard', `${heard} of ${known}`]];
     if (report.verdict === 'fake' || report.twins.length > 0) {
       const pairs = alive.filter((t) => t.copy === 1).flatMap((copy) => {
         const other = alive.find((t) => t.prn === copy.prn && t.copy === 0);
@@ -522,7 +524,7 @@ export class ListenView implements View {
       ];
     }
     const fix = history.fix(0, time)?.value;
-    if (!fix) return [['Noise', noise], ['Still heard', `${heard} of ${history.found.length}`]];
+    if (!fix) return [['Noise', noise], ['Still heard', `${heard} of ${known}`]];
     return [
       ['Used for the position', `${fix.satellites.length} of ${heard}`],
       ['They disagree by', `${fix.disagreement.toFixed(1)} m`],

@@ -109,6 +109,27 @@ export const BUILT_IN: Item[] = [
     },
   },
   {
+    id: 'jammed',
+    title: 'Three jammers switched on at once',
+    kind: 'real',
+    note: 'Andøya, Norway, September 15, 2026',
+    place: { latitude: 69.222_563, longitude: 15.933_086 },
+    seconds: 92,
+    job: { samples: clip('jammed.iq') },
+    span: 1500,
+    known: {
+      reference: { latitude: 69.222_562_6, longitude: 15.933_085_7, label: 'Known position' },
+    },
+    about: {
+      paragraphs: [
+        'Also from Jammertest, three years later. Three transmitters around a still antenna send nothing but noise across the whole GPS band. They come on 28 seconds in and get stronger twice. The satellites sink into the noise until none can be heard.',
+        'The radio that recorded this turns itself down when it gets loud, so the recording hardly gets any louder. What gives the jammers away is that every satellite fades at the same moment.',
+        CLIPPED,
+      ],
+      sources: [{ text: 'Finnish Geospatial Research Institute, FGI Jammertest datasets, CC BY 4.0', url: 'https://doi.org/10.23729/fd-402e85c7-bad7-3ec6-b790-790307a3bab8' }],
+    },
+  },
+  {
     id: 'black-sea',
     title: 'The ships that were at an airport',
     kind: 'recreated',
@@ -159,31 +180,6 @@ export const BUILT_IN: Item[] = [
         ORBITS,
       ],
       sources: [{ text: 'UT News, Spoofing a superyacht at sea', url: 'https://news.utexas.edu/2013/07/30/spoofing-a-superyacht-at-sea/' }],
-    },
-  },
-  {
-    id: 'newark',
-    title: 'The truck that silenced a runway',
-    kind: 'recreated',
-    note: 'Newark, August 4, 2012',
-    place: { latitude: 40.6885, longitude: -74.1682 },
-    seconds: 100,
-    job: {
-      scenario: scenario({
-        latitude: 40.6885, longitude: -74.1682, height: -20, unix: utc('2012-08-04T15:00:13'), seconds: 100,
-        strength: 48, seed: 95,
-        threat: { kind: 'jammer', closest: 56, width: 0.8, power: 32 },
-      }),
-    },
-    span: 5200,
-    known: null,
-    about: {
-      paragraphs: [
-        'In August 2012 a satellite landing system being tested at Newark Liberty airport kept losing GPS. An FCC agent traced it to a pickup truck at the airport gate. The driver had plugged in a jammer to hide from the company’s vehicle tracking. The FCC proposed a fine of $31,875.',
-        `${RECREATED} Where the airport’s antennas stood isn’t in the public record, so this one is simply beside a runway. The jammer’s strength is a guess.`,
-        ORBITS,
-      ],
-      sources: [{ text: 'Federal Communications Commission, FCC 13-106', url: 'https://transition.fcc.gov/eb/Orders/2013/FCC-13-106A1.html' }],
     },
   },
 ];

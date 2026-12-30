@@ -34,6 +34,10 @@ const BENT_FOR: u32 = 2;
 const LOUD: f64 = 3.0;
 /// Rise that drowns satellites out.
 const DROWNING: f64 = 6.0;
+/// Decibel-hertz that a satellite has at most when it can't be heard any more.
+const GONE: f64 = 25.0;
+/// Seconds for which a satellite that went quiet still counts.
+const MISSED: f64 = 600.0;
 /// Sudden rise in dB of most satellites at once.
 const STRONGER: f64 = 5.0;
 /// Meters that the position or the clock can jump.
@@ -64,7 +68,8 @@ pub struct Report {
     pub twins: Vec<u8>,
     /// Satellites whose signal has another on top of it.
     pub bent: Vec<u8>,
-    /// Decibels of power across the band above the quietest so far.
+    /// Decibels that the noise rose: by the power across the band, or by how
+    /// far most satellites have sunk, whichever is more.
     pub noise: f64,
     /// Decibels by which the satellites are stronger than a while ago.
     pub louder: f64,
@@ -89,6 +94,8 @@ pub struct Reading<'a> {
 pub struct Guard {
     /// Power, smoothed over a second, and the least it has been.
     power: Option<(f64, f64)>,
+    /// The best each satellite has been, its strength now, and when it was last heard.
+    best: Vec<Best>,
     /// Each signal's usual strength.
     usual: Vec<(Id, f64)>,
     bent: Vec<Bent>,
@@ -109,6 +116,13 @@ struct Bent {
     seconds: u32,
 }
 
+struct Best {
+    prn: u8,
+    best: f64,
+    now: f64,
+    heard: f64,
+}
+
 struct Step {
     time: f64,
     position: Vec3,
@@ -122,7 +136,7 @@ struct Step {
 impl Guard {
     pub fn check(&mut self, reading: Reading) -> Report {
         let twins = twins(reading.channels);
-        let noise = self.noise(reading.power);
+        let noise = self.noise(reading.power).max(self.fainter(reading.time, reading.channels));
         let mut bent = self.bent(reading.shapes);
         let legible = |c: &Channel| c.id.copy == 0 && c.tracker.strength > LEGIBLE;
         bent.retain(|prn| reading.channels.iter().any(|c| c.id.prn == *prn && legible(c)));
@@ -189,6 +203,30 @@ impl Guard {
         *smooth += INTERVAL * (power - *smooth);
         *least = least.min(*smooth);
         10.0 * (*smooth / *least).log10()
+    }
+
+    /// How much fainter most satellites are than at their best. Many radios turn
+    /// themselves down when it gets loud, which hides a jammer from [`Self::noise`].
+    /// The satellites sink into it all the same. So they do when somebody covers
+    /// the antenna, and the signals alone can't tell those two apart.
+    fn fainter(&mut self, time: f64, channels: &[Channel]) -> f64 {
+        for c in channels.iter().filter(|c| c.id.copy == 0 && c.tracker.prompts.len() > 2000) {
+            let strength = c.tracker.strength;
+            match self.best.iter_mut().find(|b| b.prn == c.id.prn) {
+                Some(b) => {
+                    b.now += INTERVAL * (strength - b.now);
+                    b.best = b.best.max(b.now);
+                    b.heard = time;
+                }
+                None => self.best.push(Best { prn: c.id.prn, best: strength, now: strength, heard: time }),
+            }
+        }
+        self.best.retain(|b| time - b.heard < MISSED);
+        if self.best.len() < 4 {
+            return 0.0;
+        }
+        let gone = |b: &Best| if time - b.heard > 1.0 { b.now.min(GONE) } else { b.now };
+        middle(self.best.iter().map(|b| b.best - gone(b)).collect())
     }
 
     fn louder(&mut self, channels: &[Channel]) -> f64 {

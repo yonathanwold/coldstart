@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const PLACES = {
   otaniemi: [24.808, 60.1725, 24.848, 60.192],
   andoya: [15.935, 69.264, 16.003, 69.287],
-  newark: [-74.1885, 40.6795, -74.1505, 40.7055],
+  jammertest: [15.899, 69.211, 15.967, 69.234],
   gelendzhik: [37.998, 44.565, 38.034, 44.6],
 };
 const [place, saved] = process.argv.slice(2);

@@ -18,7 +18,7 @@ const decibels = (n: number) => `${n < 0.05 ? '0' : `+${n.toFixed(1)}`} dB`;
 export const TRUST: Strip[] = [
   check('Heard twice', 'There is only one of each', (r) => r.twins.length, 0, 4, some),
   check('Bent signals', 'Another one is on top', (r) => r.bent.length, 0, 4, some),
-  check('Noise', 'Above the quietest so far', (r) => r.noise, 3, 8, decibels),
+  check('Noise', 'Against the satellites', (r) => r.noise, 3, 8, decibels),
   check('Strength', 'All louder at once', (r) => Math.max(0, r.louder), 5, 8, decibels),
   check('Jumps', 'Faster than it moves', (r) => r.leap, 75, 110, (n) => (n < 1 ? '0 meters' : length(n))),
 ];

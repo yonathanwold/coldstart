@@ -146,7 +146,7 @@ const RUNWAY = 40;
 const PLACES: (Spot & { load: () => Promise<{ default: unknown }>; map?: Neighborhood; asked?: boolean })[] = [
   { latitude: 60.1823, longitude: 24.8284, load: () => import('./streets/otaniemi.json') },
   { latitude: 69.2755, longitude: 15.969, load: () => import('./streets/andoya.json') },
-  { latitude: 40.6925, longitude: -74.1695, load: () => import('./streets/newark.json') },
+  { latitude: 69.2225, longitude: 15.933, load: () => import('./streets/jammertest.json') },
   { latitude: 44.5825, longitude: 38.016, load: () => import('./streets/gelendzhik.json') },
 ];
 /** Meters from one of those places at which its map is fetched. */
@@ -158,15 +158,18 @@ export class Streets {
   /** The map for this view, if there is one. */
   near(view: View): Neighborhood | null {
     if (view.camera.scale < 250_000) return null;
-    const place = PLACES.find((p) => distance(p, view.camera) < NEAR);
-    if (place && !place.asked) {
+    // Two of them are on the same island, so take the closest.
+    const away = (p: Spot) => distance(p, view.camera);
+    const place = PLACES.reduce((a, b) => (away(b) < away(a) ? b : a));
+    if (away(place) > NEAR) return null;
+    if (!place.asked) {
       place.asked = true;
       void place.load().then(({ default: data }) => {
         place.map = new Neighborhood(data as Data);
         this.changed();
       });
     }
-    return place?.map ?? null;
+    return place.map ?? null;
   }
 }
 

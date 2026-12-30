@@ -46,7 +46,7 @@ export interface Report {
   twins: number[];
   /** Satellites whose signal has another on top of it. */
   bent: number[];
-  /** Decibels of power above the quietest so far. */
+  /** Decibels that the noise rose, by its power or by how far the satellites sank. */
   noise: number;
   /** Decibels by which the satellites got stronger lately. */
   louder: number;
