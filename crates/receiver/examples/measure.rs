@@ -41,7 +41,11 @@ struct Outcome {
     errors: Vec<f64>,
     odd: bool,
     jammed: bool,
+    /// When it was first called fake while there was a fake on the air.
     alarm: Option<f64>,
+    /// Whether it was called fake with nothing fake there.
+    mistaken: bool,
+    /// When the fake position started to differ from the real one.
     began: f64,
     /// How far off the position was at the alarm.
     misled: Option<f64>,
@@ -51,7 +55,8 @@ struct Outcome {
     recovered: Option<f64>,
 }
 
-fn draw(kind: usize, seed: u64) -> (Scene, f64) {
+/// A scene, when its transmitter comes on, and when its position starts to differ.
+fn draw(kind: usize, seed: u64) -> (Scene, f64, f64) {
     let mut dice = Dice(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
     let place =
         Place::degrees(dice.between(-65.0, 65.0), dice.between(-180.0, 180.0), dice.between(0.0, 300.0));
@@ -103,12 +108,13 @@ fn draw(kind: usize, seed: u64) -> (Scene, f64) {
         threat: jammer.or(spoofer.map(Threat::Spoofer)),
         seed,
     };
+    let on = spoofer.map_or(f64::INFINITY, |s| s.from);
     let began = spoofer.map_or(0.0, |s| s.pull.map_or(s.from, |p| p.0));
-    (scene, began)
+    (scene, on, began)
 }
 
 fn run(kind: usize, seed: u64) -> Outcome {
-    let (scene, began) = draw(kind, seed);
+    let (scene, on, began) = draw(kind, seed);
     let truth = scene.path;
     let mut generator = Generator::new(scene);
     let mut receiver = Receiver::new(Config { rate: RATE, intermediate: 0.0 });
@@ -116,6 +122,7 @@ fn run(kind: usize, seed: u64) -> Outcome {
     let mut outcome = Outcome { began, ..Default::default() };
     let mut last = [None; 2];
     let mut fake = None;
+    let mut before = Verdict::Unknown;
     while generator.time() < SECONDS {
         samples.clear();
         generator.step(&mut samples);
@@ -131,10 +138,17 @@ fn run(kind: usize, seed: u64) -> Outcome {
                 }
                 Event::Checked { time, report } => {
                     outcome.odd |= report.verdict == Verdict::Odd;
-                    if report.verdict == Verdict::Fake && outcome.alarm.is_none() {
-                        outcome.alarm = Some(time);
-                        outcome.misled = last[0];
+                    // An alarm that was already ringing when the transmitter came
+                    // on has nothing to do with it.
+                    if report.verdict == Verdict::Fake && before != Verdict::Fake {
+                        if time < on {
+                            outcome.mistaken = true;
+                        } else if outcome.alarm.is_none() {
+                            outcome.alarm = Some(time);
+                            outcome.misled = last[0];
+                        }
                     }
+                    before = report.verdict;
                     outcome.jammed |= report.verdict == Verdict::Jammed;
                     fake = report.fake;
                 }
@@ -169,7 +183,9 @@ fn main() {
                     }
                     let (kind, seed) = (job % KINDS.len(), (first + job) as u64);
                     let outcome = run(kind, seed);
-                    outcomes.lock().unwrap().push((kind, seed, outcome));
+                    let mut outcomes = outcomes.lock().unwrap();
+                    outcomes.push((kind, seed, outcome));
+                    eprint!("\r{} of {}", outcomes.len(), count * KINDS.len());
                 }
             });
         }
@@ -182,7 +198,9 @@ fn main() {
         };
         println!("\n{name}, {} recordings of {SECONDS:.0} s", all.len());
         let alarms = all.iter().filter(|o| o.2.alarm.is_some()).count();
-        println!("  called fake       {alarms}");
+        let mistaken: Vec<u64> = all.iter().filter(|o| o.2.mistaken).map(|o| o.1).collect();
+        println!("  fakes noticed     {alarms}");
+        println!("  false alarms      {}, seeds {mistaken:?}", mistaken.len());
         println!("  called jammed     {}", all.iter().filter(|o| o.2.jammed).count());
         println!("  odd at some point {}", all.iter().filter(|o| o.2.odd).count());
         if kind < 3 {
@@ -192,8 +210,7 @@ fn main() {
                 quantile(&mut errors, 0.5),
                 quantile(&mut errors, 0.95)
             );
-            let wrong: Vec<u64> =
-                all.iter().filter(|o| o.2.alarm.is_some() || o.2.odd).map(|o| o.1).collect();
+            let wrong: Vec<u64> = all.iter().filter(|o| o.2.mistaken || o.2.odd).map(|o| o.1).collect();
             println!("  seeds not clear   {wrong:?}");
         } else {
             let mut delay = of(&|o| Some(o.alarm? - o.began));
@@ -202,6 +219,7 @@ fn main() {
                 quantile(&mut delay, 0.5),
                 quantile(&mut delay, 1.0)
             );
+            println!("  noticed early     {}", delay.iter().filter(|d| **d < 0.0).count());
             let mut misled = of(&|o| o.misled);
             println!(
                 "  meters off by then {:.0} typical, {:.0} for 95%, {:.0} at worst",
