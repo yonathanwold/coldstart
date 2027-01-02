@@ -324,6 +324,12 @@ button:disabled { background: var(--faint); color: var(--quiet); cursor: default
 .shelf > .buttons { margin-top: 24px; }
 .shelf > .buttons > * { min-height: 42px; padding: 0 19px; }
 .logbook { margin: 34px -16px 0; }
+.author { display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 26px; font-size: 13.5px; color: var(--quiet); }
+.author a { color: var(--soft); transition: color 0.16s; }
+.author a:hover { color: var(--ink); }
+.author span { display: flex; gap: 18px; margin-left: 12px; }
+.author span a { text-decoration: none; }
+.how footer .author { margin: 0 0 22px; font-size: 15px; }
 .logbook li { position: relative; }
 .logbook li + li { border-top: 1px solid var(--rule); }
 .logbook a.row { display: grid; grid-template-columns: 128px minmax(0, 1fr) 166px; align-items: center; gap: 20px; padding: 13px 16px; border-radius: 12px; text-decoration: none; transition: background-color 0.16s; }
@@ -488,6 +494,7 @@ dialog > .buttons, dialog form > .buttons { justify-content: flex-end; margin-to
   .shelf .lead { margin-top: 12px; font-size: 15.5px; }
   .shelf > .buttons { margin-top: 18px; }
   .logbook { margin-top: 20px; }
+  .author { margin-top: 14px; }
   .logbook a.row { padding-block: 9px; }
   .library { padding-block: 20px; }
 }

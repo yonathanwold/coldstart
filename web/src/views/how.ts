@@ -1,6 +1,7 @@
 /** How the receiver works, how it spots fakes, and how well. */
 
 import { h } from '../dom';
+import { author } from './author';
 import { BuriedFigure, ClockFigure, TakeoverFigure } from './figures';
 import type { View } from './view';
 
@@ -81,6 +82,7 @@ export class HowView implements View {
       h(
         'footer',
         {},
+        author(),
         p('The receiver is written from scratch in Rust, with no libraries, and runs here as WebAssembly. Recordings you open never leave your computer.'),
         p('Following the second copy of a signal is an idea from ', link('SPREE: A spoofing resistant GPS receiver', 'https://arxiv.org/abs/1603.05462'), ', by Ranganathan, Ólafsdóttir and Capkun. The real recordings were made by the ', link('Finnish Geospatial Research Institute', 'https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be'), ' (CC BY 4.0). Coastlines and names from Natural Earth. Streets and buildings © ', link('OpenStreetMap', 'https://www.openstreetmap.org/copyright'), ' contributors.'),
         p('Shortcuts while listening: space plays and pauses, the arrow keys move a second, I opens the signals, 1 to 8 choose what to look at, F goes back to following the receiver.'),

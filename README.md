@@ -175,10 +175,10 @@ After changing the receiver, `npm run receiver` rebuilds it for the app. That ne
 
 ## Credits
 
-Coldstart is a project by [Yonathan](https://github.com/yonathanwold), who chose the problem, set the direction and made the design decisions. The code was written with an AI assistant.
+Built by [Yonathan Woldemedhin](https://yonathanwold.com), a computer science student at George Mason University.
 
 The real recordings are from the [FGI OSNMA datasets](https://doi.org/10.23729/9559efea-22fc-48ac-8de4-c4d1cba367be) and the [FGI Jammertest datasets](https://doi.org/10.23729/fd-402e85c7-bad7-3ec6-b790-790307a3bab8) by the Finnish Geospatial Research Institute, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). They were cut to between 60 and 92 seconds and packed down to two bits a sample. The recreated ones are based on [US Maritime Administration alert 2017-005A](https://www.maritime.dot.gov/msci/2017-005a-black-sea-gps-interference), [The Maritime Executive](https://www.maritime-executive.com/editorials/mass-gps-spoofing-attack-in-black-sea) and [UT News](https://news.utexas.edu/2013/07/30/spoofing-a-superyacht-at-sea/).
 
-Orbits come from the International GNSS Service. Coastlines and names are from [Natural Earth](https://www.naturalearthdata.com). Streets and buildings are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License. The picture of Earth on the loading screen was generated with OpenAI's Codex. The typeface is [Geist](https://vercel.com/font) (Open Font License).
+Orbits come from the International GNSS Service. Coastlines and names are from [Natural Earth](https://www.naturalearthdata.com). Streets and buildings are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the Open Database License. The typeface is [Geist](https://vercel.com/font) (Open Font License).
 
 The code is under the [MIT license](LICENSE).

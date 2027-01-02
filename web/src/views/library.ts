@@ -9,6 +9,7 @@ import { h } from '../dom';
 import { length, short } from '../format';
 import type { Sketch } from '../receiver/strands';
 import { type Item, type Result, items, remove, results } from '../recordings/library';
+import { author } from './author';
 import { openFile } from './open';
 import type { View } from './view';
 
@@ -39,7 +40,7 @@ interface Row {
 }
 
 export class LibraryView implements View {
-  readonly title = 'Coldstart';
+  readonly title = 'Coldstart, a GPS receiver that notices fakes';
   readonly element: HTMLElement;
   private readonly canvas = h('canvas', { tabIndex: 0, attrs: { role: 'img', 'aria-label': 'A globe with a mark for every recording' } });
   private readonly list = h('ul', { class: 'logbook' });
@@ -86,6 +87,7 @@ export class LibraryView implements View {
           h('a', { class: 'button quiet', href: '#/make' }, 'Simulate one'),
         ),
         this.list,
+        author(),
       ),
     );
     this.fill();
