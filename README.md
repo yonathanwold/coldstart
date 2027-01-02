@@ -1,5 +1,8 @@
 # Coldstart
 
+[![Tests](https://github.com/yonathanwold/coldstart/actions/workflows/tests.yml/badge.svg)](https://github.com/yonathanwold/coldstart/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
+
 A GPS receiver, written from scratch, that shows you what it's doing and notices when somebody is lying to it.
 
 Give it raw radio. It finds the satellites in the noise, reads their messages, works out where the antenna was, and keeps checking whether the signals are really from space. Everything runs in the browser.
@@ -9,6 +12,19 @@ Give it raw radio. It finds the satellites in the noise, reads their messages, w
 ![A recording of a real attack in Norway. Coldstart finds six satellites, works out the position, and everything turns red two seconds after the attack begins.](docs/demo.gif)
 
 *A real spoofing test on Andøya, Norway, played at 4x. The receiver isn't told that anything is wrong.*
+
+## Results in short
+
+| | |
+| --- | --- |
+| Real spoofing attack, Norway 2023 | Caught about 2 seconds after the transmitter came on |
+| Simulated attacks | Caught 90 of 90 fakes and 30 of 30 jammers |
+| False alarms | 1 in 60 clean recordings, next to tall buildings |
+| Position | About 7 m from a surveyed antenna in Finland |
+| Speed | 60 seconds of radio take 8 seconds in the browser |
+| Known miss | The Texas `ds1` attack, where the antenna was swapped for a simulator. [Here is why](#on-real-recordings) |
+
+Every number can be measured again. [Repeating the tests](docs/testing.md) has the commands, and the test behind each claim.
 
 ## What's in it
 
