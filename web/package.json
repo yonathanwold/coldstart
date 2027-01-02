@@ -1,6 +1,6 @@
 {
   "name": "coldstart",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "A GPS receiver that runs in the browser, shows its work, and notices when somebody is faking the signals.",
