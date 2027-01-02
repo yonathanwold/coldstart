@@ -183,7 +183,7 @@ cd web && npm test      # the app
 
 GitHub runs them after every push, the receiver's on Linux, Windows and macOS.
 
-After changing the receiver, `npm run receiver` rebuilds it for the app. That needs the `wasm32-unknown-unknown` target and `wasm-bindgen-cli` 0.2.131.
+[CONTRIBUTING](CONTRIBUTING.md) says how to change something, and what I'd like to do next.
 
 ## Other receivers
 
