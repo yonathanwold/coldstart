@@ -8,8 +8,8 @@ export function author() {
   return h(
     'p',
     { class: 'author' },
-    'Built by ',
-    link('Yonathan Woldemedhin', 'https://yonathanwold.com'),
-    h('span', {}, link('Code on GitHub', 'https://github.com/yonathanwold/coldstart'), link('LinkedIn', 'https://www.linkedin.com/in/yonathan-woldemedhin/')),
+    h('span', {}, 'Built by ', link('Yonathan Woldemedhin', 'https://yonathanwold.com')),
+    link('Code on GitHub', 'https://github.com/yonathanwold/coldstart'),
+    link('LinkedIn', 'https://www.linkedin.com/in/yonathan-woldemedhin/'),
   );
 }
