@@ -1,7 +1,6 @@
 # Coldstart
 
 [![Tests](https://github.com/yonathanwold/coldstart/actions/workflows/tests.yml/badge.svg)](https://github.com/yonathanwold/coldstart/actions/workflows/tests.yml)
-[![Release](https://img.shields.io/github/v/release/yonathanwold/coldstart?color=2f6f4f)](https://github.com/yonathanwold/coldstart/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 A GPS receiver, written from scratch, that shows you what it's doing and notices when somebody is lying to it.
@@ -54,8 +53,6 @@ npm install
 npm run dev     # prints an address to open
 npm run page    # or packs it all into Coldstart.html, which works offline with a double click
 ```
-
-The [releases](https://github.com/yonathanwold/coldstart/releases) have that page ready to download, and the terminal version for Linux, Windows and macOS.
 
 The receiver is already compiled, so you only need Rust to change it. It also runs in a terminal:
 
