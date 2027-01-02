@@ -13,6 +13,28 @@
 //!
 //! For trying it out, [`scene`] makes recordings of places that were never
 //! recorded, including ones where somebody is sending fake signals.
+//!
+//! ```no_run
+//! use receiver::samples::Format;
+//! use receiver::{Config, Event, Receiver};
+//!
+//! let bytes = std::fs::read("espoo.iq")?;
+//! let mut samples = Vec::new();
+//! Format::Packed2.decode(&bytes, &mut samples);
+//!
+//! let mut receiver = Receiver::new(Config { rate: 2_048_000.0, intermediate: 0.0 });
+//! for block in samples.chunks(100_000) {
+//!     receiver.push(block);
+//!     for event in receiver.events() {
+//!         match event {
+//!             Event::Fix { time, fix, .. } => println!("{time:.1} s: {:?}", fix.place),
+//!             Event::Checked { report, .. } => println!("{:?}", report.verdict),
+//!             _ => {}
+//!         }
+//!     }
+//! }
+//! # Ok::<(), std::io::Error>(())
+//! ```
 
 pub mod acquire;
 pub mod code;
