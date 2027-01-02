@@ -100,6 +100,16 @@ fn finds_where_it_is_from_nothing() {
     });
 }
 
+/// An old recording from Spain came from a radio whose clock ran this fast. It
+/// moved every satellite by 7 kHz, and two of them out of the search.
+#[test]
+fn a_fast_clock_hides_no_satellites() {
+    let place = Place::degrees(41.275, 1.987, 30.0);
+    let scene = Scene { oscillator: 5e-6, ..scene(Path::still(place)) };
+    let visible: Vec<u8> = scene.visible(place).map(|e| e.prn).collect();
+    assert_eq!(run(scene, 2.0).found, visible);
+}
+
 #[test]
 fn follows_a_moving_receiver() {
     // An airliner in a wide turn to the right.
