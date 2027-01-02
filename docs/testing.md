@@ -15,6 +15,21 @@ This runs the receiver on simulated recordings and on the three real clips in [w
 - the same recording in blocks of 131,072, 102,400 and 4,099 bytes gives exactly the same results, down to the last digit
 - nothing in the Norwegian clip is taken for a second copy of a satellite
 
+Where each claim is checked:
+
+| Claim | Test |
+| --- | --- |
+| Finds the position from nothing but radio | `finds_where_it_is_from_nothing` in [end_to_end.rs](../crates/receiver/tests/end_to_end.rs) |
+| Within 10 m of a surveyed antenna | `finds_a_surveyed_antenna` in [recording.rs](../crates/receiver/tests/recording.rs) |
+| Catches the real attack in Norway | `catches_a_real_attack` in [recording.rs](../crates/receiver/tests/recording.rs) |
+| Notices the real jammers | `notices_real_jammers` in [recording.rs](../crates/receiver/tests/recording.rs) |
+| Tells a fake position from the real one | `tells_a_fake_position_from_the_real_one` in [end_to_end.rs](../crates/receiver/tests/end_to_end.rs) |
+| Finds its way back after a quiet takeover | `notices_being_led_away_and_finds_the_way_back` in [end_to_end.rs](../crates/receiver/tests/end_to_end.rs) |
+| Same answer for every block size | `block_size_makes_no_difference` in [recording.rs](../crates/receiver/tests/recording.rs) |
+| Faint echoes don't count as satellites | `echoes_of_strong_satellites_are_not_satellites` in [recording.rs](../crates/receiver/tests/recording.rs) |
+| Reads messages from the right place | `a_preamble_in_the_wrong_place_is_found_out` in [nav.rs](../crates/receiver/src/nav.rs) |
+| The browser gets the same receiver | `catches the attack in Norway, however the recording arrives` in [receiver.test.ts](../web/tests/receiver.test.ts) |
+
 `cd web && npm install && npm test` tests the app, and runs the receiver that the browser gets on the attack in Norway. Both run [on GitHub](https://github.com/yonathanwold/coldstart/actions) after every push, the first one on Linux, Windows and macOS.
 
 ## The 180 simulated recordings
