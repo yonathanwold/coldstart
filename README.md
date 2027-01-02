@@ -89,7 +89,7 @@ flowchart TB
 4. **Solve.** Each delay gives a distance to a known point in space. Least squares finds the one place and clock error that fit them all. ([orbit.rs](crates/receiver/src/orbit.rs), [solve.rs](crates/receiver/src/solve.rs))
 5. **Doubt.** See below. ([guard.rs](crates/receiver/src/guard.rs))
 
-The receiver is Rust with no dependencies, FFT included, and runs in the browser as WebAssembly. The app is TypeScript and canvas, with no framework.
+The codes, messages and orbits follow the public GPS specification, [IS-GPS-200](https://www.gps.gov/technical/icwg/IS-GPS-200N.pdf). The receiver is Rust with no dependencies, FFT included, and runs in the browser as WebAssembly. [lib.rs](crates/receiver/src/lib.rs) shows how to use it in other code. The app is TypeScript and canvas, with no framework.
 
 ## How it spots a fake
 
@@ -152,17 +152,19 @@ Measured on one core of a laptop with an Intel Core Ultra 9 285H, in a Linux vir
 
 ## Bugs worth knowing about
 
-**It found 32 satellites.** This came from [an older recording from Spain](https://gnss-sdr.org/my-first-fix/), which has a steady tone 580 kHz above the GPS frequency. A code that repeats every millisecond has a spectrum like a comb, and the tone lined up with a tooth of all 32 at once. [quiet.rs](crates/receiver/src/quiet.rs) now finds steady tones and subtracts them.
+Each one has a test now, so it can't come back quietly.
 
-**Then it found five, and there were seven.** The position looked right, so nothing seemed wrong. But that radio's clock runs about five parts in a million fast, which moves every satellite 7 kHz up, and the search stopped at 10 kHz. Two satellites were just past the end.
+**It found 32 satellites.** This came from [an older recording from Spain](https://gnss-sdr.org/my-first-fix/), which has a steady tone 580 kHz above the GPS frequency. A code that repeats every millisecond has a spectrum like a comb, and the tone lined up with a tooth of all 32 at once. [quiet.rs](crates/receiver/src/quiet.rs) now finds steady tones and subtracts them. Test: [`a_tone_is_found_and_removed`](crates/receiver/src/quiet.rs).
 
-**It accused the innocent.** In a round of 150 recordings it called two honest ones fake. One had a jammer nearby, and noise makes a weak signal's peak look bent. The other was on a street of tall buildings, where a reflection was strong enough to pass for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but the table above, from a new set of recordings, still has one false alarm.
+**Then it found five, and there were seven.** The position looked right, so nothing seemed wrong. But that radio's clock runs about five parts in a million fast, which moves every satellite 7 kHz up, and the search stopped at 10 kHz. Two satellites were just past the end. Test: [`a_fast_clock_hides_no_satellites`](crates/receiver/tests/end_to_end.rs).
 
-**It caught the attack by luck.** The first version that caught the real attack in Norway did it by hearing two satellites twice. But the second copies weren't the attacker's. They were faint echoes of the two strongest satellites, because every satellite's code is a little like every other's. A review found that the same recording in blocks of a different size could make the receiver miss the attack altogether. Now the size of the blocks makes no difference at all, it ignores whatever is faint enough to be an echo, and it catches the attack by the wobble instead: from 18 altered versions of the clip, with different starting points and noise, it caught all 18.
+**It accused the innocent.** In a round of 150 recordings it called two honest ones fake. One had a jammer nearby, and noise makes a weak signal's peak look bent. The other was on a street of tall buildings, where a reflection was strong enough to pass for a second satellite. Now it only trusts the shape of a strong signal, and a weaker copy that arrives just after the first counts as a possible reflection. That helped, but the table above, from a new set of recordings, still has one false alarm. Test: [`only_a_second_signal_bends_the_match`](crates/receiver/src/guard.rs).
 
-**It read the time from the wrong place.** Every six seconds a satellite's message starts again with the same eight bits. On one page they also turn up in the middle, upside down, and all satellites send that page at the same moment. A recording that started just before it had 12 good satellites and never got a position. Now the receiver checks that the same bits come back six seconds later, and starts over if they don't. [nav.rs](crates/receiver/src/nav.rs)
+**It caught the attack by luck.** The first version that caught the real attack in Norway did it by hearing two satellites twice. But the second copies weren't the attacker's. They were faint echoes of the two strongest satellites, because every satellite's code is a little like every other's. A review found that the same recording in blocks of a different size could make the receiver miss the attack altogether. Now the size of the blocks makes no difference at all, it ignores whatever is faint enough to be an echo, and it catches the attack by the wobble instead: from 18 altered versions of the clip, with different starting points and noise, it caught all 18. Tests: [`block_size_makes_no_difference`, `echoes_of_strong_satellites_are_not_satellites`](crates/receiver/tests/recording.rs).
 
-**It slept through a jammer.** The first real jamming recording took away all ten satellites, and the app still said nothing was suspicious. It was watching for the recording to get louder, but that radio turns itself down when it gets loud. Now it also watches for most satellites fading at once. [guard.rs](crates/receiver/src/guard.rs) has the details.
+**It read the time from the wrong place.** Every six seconds a satellite's message starts again with the same eight bits. On one page they also turn up in the middle, upside down, and all satellites send that page at the same moment. A recording that started just before it had 12 good satellites and never got a position. Now the receiver checks that the same bits come back six seconds later, and starts over if they don't. Test: [`a_preamble_in_the_wrong_place_is_found_out`](crates/receiver/src/nav.rs).
+
+**It slept through a jammer.** The first real jamming recording took away all ten satellites, and the app still said nothing was suspicious. It was watching for the recording to get louder, but that radio turns itself down when it gets loud. Now it also watches for most satellites fading at once. [guard.rs](crates/receiver/src/guard.rs) has the details. Test: [`notices_real_jammers`](crates/receiver/tests/recording.rs).
 
 ## What it can't do
 
