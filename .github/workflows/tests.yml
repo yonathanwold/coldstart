@@ -1,4 +1,4 @@
-# Tests the receiver, on simulated and real recordings.
+# Tests the receiver, on simulated and real recordings, and the app.
 name: Tests
 
 on:
@@ -34,3 +34,19 @@ jobs:
       - run: rustup update stable && rustup default stable && rustup component add clippy rustfmt
       - run: cargo fmt --check
       - run: cargo clippy --release --workspace --all-targets -- -D warnings
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
